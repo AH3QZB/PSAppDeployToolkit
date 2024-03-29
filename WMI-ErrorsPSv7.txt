@@ -1,0 +1,140 @@
+**********************
+PowerShell transcript start
+Start time: 20240328194929
+Username: AH\aEllisoIJ
+RunAs User: AH\aEllisoIJ
+Configuration Name: 
+Machine: L28ITS109 (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -WorkingDirectory ~
+Process ID: 20296
+PSVersion: 7.4.1
+PSEdition: Core
+GitCommitId: 7.4.1
+OS: Microsoft Windows 10.0.19045
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+Transcript started, output file is C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\1.PROJECTS\GitHub_Projects\PSAppDeployToolkit\WMI-ErrorsPSv7.txt
+[20240328 19:49] PS C:\>
+PS>. "C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1"
+
+
+Get-WmiObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:129
+Line |
+ 129 |  [boolean]$IsMachinePartOfDomain = (Get-WmiObject -Class 'Win32_Comput …
+     |                                     ~~~~~~~~~~~~~
+     | The term 'Get-WmiObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+Get-WmiObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:129
+Line |
+ 129 |  [boolean]$IsMachinePartOfDomain = (Get-WmiObject -Class 'Win32_Comput …
+     |                                     ~~~~~~~~~~~~~
+     | The term 'Get-WmiObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+
+Get-WmiObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:162
+Line |
+ 162 |      [string]$envMachineWorkgroup = (Get-WmiObject -Class 'Win32_Compu …
+     |                                      ~~~~~~~~~~~~~
+     | The term 'Get-WmiObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+Get-WmiObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:162
+Line |
+ 162 |      [string]$envMachineWorkgroup = (Get-WmiObject -Class 'Win32_Compu …
+     |                                      ~~~~~~~~~~~~~
+     | The term 'Get-WmiObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+
+Get-WmiObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:172
+Line |
+ 172 |  [psobject]$envOS = Get-WmiObject -Class 'Win32_OperatingSystem' -Erro …
+     |                     ~~~~~~~~~~~~~
+     | The term 'Get-WmiObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+Get-WmiObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:172
+Line |
+ 172 |  [psobject]$envOS = Get-WmiObject -Class 'Win32_OperatingSystem' -Erro …
+     |                     ~~~~~~~~~~~~~
+     | The term 'Get-WmiObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+
+InvalidOperation: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:173
+Line |
+ 173 |  [string]$envOSName = $envOS.Caption.Trim()
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:173
+Line |
+ 173 |  [string]$envOSName = $envOS.Caption.Trim()
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+
+InvalidOperation: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:186
+Line |
+ 186 |  … vision) { [string]$envOSVersion = "$($envOSVersion.ToString()).$envOS …
+     |                                         ~~~~~~~~~~~~~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:186
+Line |
+ 186 |  … vision) { [string]$envOSVersion = "$($envOSVersion.ToString()).$envOS …
+     |                                         ~~~~~~~~~~~~~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+
+Get-WmiObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:199
+Line |
+ 199 |  [boolean]$Is64Bit = [boolean]((Get-WmiObject -Class 'Win32_Processor' …
+     |                                 ~~~~~~~~~~~~~
+     | The term 'Get-WmiObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+Get-WmiObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:199
+Line |
+ 199 |  [boolean]$Is64Bit = [boolean]((Get-WmiObject -Class 'Win32_Processor' …
+     |                                 ~~~~~~~~~~~~~
+     | The term 'Get-WmiObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+
+Get-WMIObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:238
+Line |
+ 238 |  [int32]$envSystemRAM = Get-WMIObject -Class Win32_PhysicalMemory -Com …
+     |                         ~~~~~~~~~~~~~
+     | The term 'Get-WMIObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+Get-WMIObject: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:238
+Line |
+ 238 |  [int32]$envSystemRAM = Get-WMIObject -Class Win32_PhysicalMemory -Com …
+     |                         ~~~~~~~~~~~~~
+     | The term 'Get-WMIObject' is not recognized as a name of a cmdlet, function, script file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+
+InvalidOperation: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:255
+Line |
+ 255 |  [string]$envCLRVersion = $envCLRVersion.ToString()
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:255
+Line |
+ 255 |  [string]$envCLRVersion = $envCLRVersion.ToString()
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+
+PS>TerminatingError(Add-Type): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.cs(251,17): error CS0246: The type or namespace name 'List<>' could not be found (are you missing a using directive or an assembly reference?)
+		public static List<IntPtr> EnumWindows()
+		              ^
+"
+>> TerminatingError(Add-Type): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.cs(251,17): error CS0246: The type or namespace name 'List<>' could not be found (are you missing a using directive or an assembly reference?)
+		public static List<IntPtr> EnumWindows()
+		              ^
+"
+>> TerminatingError(Add-Type): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.cs(251,17): error CS0246: The type or namespace name 'List<>' could not be found (are you missing a using directive or an assembly reference?)
+		public static List<IntPtr> EnumWindows()
+		              ^
+"
+The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.cs(251,17): error CS0246: The type or namespace name 'List<>' could not be found (are you missing a using directive or an assembly reference?)
+		public static List<IntPtr> EnumWindows()
+		              ^
+Add-Type: C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.ps1:11767
+ Line |
+11767 |      Add-Type -Path $appDeployCustomTypesSourceCode -ReferencedAssembl …
+      |      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      | C:\Users\ellisoij\OneDrive - ADVENTIST HEALTH SYSTEM WEST\Powershell\AppDeployToolkit\PSAppDeployToolkit_v3.8.4\Toolkit\AppDeployToolkit\AppDeployToolkitMain.cs(251,17): error CS0246: The type or namespace name 'List<>' could
+      | not be found (are you missing a using directive or an assembly reference?)   public static List<IntPtr> EnumWindows()                 ^
+
+[20240328 19:49] PS C:\>
+PS>Stop-Transcript
+**********************
+PowerShell transcript end
+End time: 20240328194943
+**********************

@@ -173,16 +173,14 @@ If ($IsMachinePartOfDomain) {
     [String]$envMachineADDomain = (Get-WmiObject -Class 'Win32_ComputerSystem' -ErrorAction 'SilentlyContinue').Domain | Where-Object { $_ } | ForEach-Object { $_.ToLower() }
     Try {
         $envComputerNameFQDN = ([Net.Dns]::GetHostEntry('localhost')).HostName
-    }
-    Catch {
+    } Catch {
         # Function GetHostEntry failed, but we can construct the FQDN in another way
         $envComputerNameFQDN = $envComputerNameFQDN + '.' + $envMachineADDomain
     }
 
     Try {
         [String]$envLogonServer = $env:LOGONSERVER | Where-Object { (($_) -and (-not $_.Contains('\\MicrosoftAccount'))) } | ForEach-Object { $_.TrimStart('\') } | ForEach-Object { ([Net.Dns]::GetHostEntry($_)).HostName }
-    }
-    Catch {
+    } Catch {
     }
     # If running in system context or if GetHostEntry fails, fall back on the logonserver value stored in the registry
     If (-not $envLogonServer) {
@@ -195,19 +193,16 @@ If ($IsMachinePartOfDomain) {
 
     Try {
         [String]$MachineDomainController = [DirectoryServices.ActiveDirectory.Domain]::GetCurrentDomain().FindDomainController().Name
+    } Catch {
     }
-    Catch {
-    }
-}
-Else {
+} Else {
     [String]$envMachineWorkgroup = (Get-WmiObject -Class 'Win32_ComputerSystem' -ErrorAction 'SilentlyContinue').Domain | Where-Object { $_ } | ForEach-Object { $_.ToUpper() }
 }
 [String]$envMachineDNSDomain = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().DomainName | Where-Object { $_ } | ForEach-Object { $_.ToLower() }
 [String]$envUserDNSDomain = $env:USERDNSDOMAIN | Where-Object { $_ } | ForEach-Object { $_.ToLower() }
 Try {
     [String]$envUserDomain = [Environment]::UserDomainName.ToUpper()
-}
-Catch {
+} Catch {
 }
 
 ## Variables: Operating System
@@ -220,8 +215,7 @@ Catch {
 [String]$envOSVersionBuild = $envOSVersion.Build
 If ((Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction 'SilentlyContinue').PSObject.Properties.Name -contains 'UBR') {
     [String]$envOSVersionRevision = (Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name 'UBR' -ErrorAction 'SilentlyContinue').UBR
-}
-ElseIf ((Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction 'SilentlyContinue').PSObject.Properties.Name -contains 'BuildLabEx') {
+} ElseIf ((Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction 'SilentlyContinue').PSObject.Properties.Name -contains 'BuildLabEx') {
     [String]$envOSVersionRevision = , ((Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name 'BuildLabEx' -ErrorAction 'SilentlyContinue').BuildLabEx -split '\.') | ForEach-Object { $_[1] }
 }
 If ($envOSVersionRevision -notmatch '^[\d\.]+$') { $envOSVersionRevision = '' }
@@ -242,8 +236,7 @@ Switch ($envOSProductType) {
 [Boolean]$Is64Bit = [Boolean]((Get-WmiObject -Class 'Win32_Processor' -ErrorAction 'SilentlyContinue' | Where-Object { $_.DeviceID -eq 'CPU0' } | Select-Object -ExpandProperty 'AddressWidth') -eq 64)
 If ($Is64Bit) {
     [String]$envOSArchitecture = '64-bit'
-}
-Else {
+} Else {
     [String]$envOSArchitecture = '32-bit'
 }
 
@@ -251,8 +244,7 @@ Else {
 [Boolean]$Is64BitProcess = [Boolean]([IntPtr]::Size -eq 8)
 If ($Is64BitProcess) {
     [String]$psArchitecture = 'x64'
-}
-Else {
+} Else {
     [String]$psArchitecture = 'x86'
 }
 
@@ -265,8 +257,7 @@ If ($Is64Bit) {
     If ($Is64BitProcess) {
         [String]$envProgramFiles = [Environment]::GetFolderPath('ProgramFiles')
         [String]$envCommonProgramFiles = [Environment]::GetFolderPath('CommonProgramFiles')
-    }
-    Else {
+    } Else {
         [String]$envProgramFiles = [Environment]::GetEnvironmentVariable('ProgramW6432')
         [String]$envCommonProgramFiles = [Environment]::GetEnvironmentVariable('CommonProgramW6432')
     }
@@ -274,13 +265,11 @@ If ($Is64Bit) {
     Try {
         [String]$envProgramFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
         [String]$envCommonProgramFilesX86 = [Environment]::GetFolderPath('CommonProgramFilesX86')
-    }
-    Catch {
+    } Catch {
         [String]$envProgramFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
         [String]$envCommonProgramFilesX86 = [Environment]::GetEnvironmentVariable('CommonProgramFiles(x86)')
     }
-}
-Else {
+} Else {
     [String]$envProgramFiles = [Environment]::GetFolderPath('ProgramFiles')
     [String]$envProgramFilesX86 = $envProgramFiles
     [String]$envCommonProgramFiles = [Environment]::GetFolderPath('CommonProgramFiles')
@@ -297,10 +286,10 @@ If ((Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Micros
 If ((Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction 'SilentlyContinue').PSObject.Properties.Name -contains 'CDNBaseURL') {
     [String]$envOfficeCDNBaseURL = (Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -Name 'CDNBaseURL' -ErrorAction 'SilentlyContinue').CDNBaseURL
     Switch -regex ([String]$envofficeCDNBaseURL) {
-        "492350f6-3a01-4f97-b9c0-c7c6ddf67d60" {$envOfficeChannel = "monthly"}
-        "7ffbc6bf-bc32-4f92-8982-f9dd17fd3114" {$envOfficeChannel = "semi-annual"}
-        "64256afe-f5d9-4f86-8936-8840a6a4f5be" {$envOfficeChannel = "monthly targeted"}
-        "b8f9b850-328d-4355-9145-c59439a0c4cf" {$envOfficeChannel = "semi-annual targeted"}
+        '492350f6-3a01-4f97-b9c0-c7c6ddf67d60' { $envOfficeChannel = 'monthly' }
+        '7ffbc6bf-bc32-4f92-8982-f9dd17fd3114' { $envOfficeChannel = 'semi-annual' }
+        '64256afe-f5d9-4f86-8936-8840a6a4f5be' { $envOfficeChannel = 'monthly targeted' }
+        'b8f9b850-328d-4355-9145-c59439a0c4cf' { $envOfficeChannel = 'semi-annual targeted' }
     }
 }
 
@@ -342,8 +331,7 @@ $GetAccountNameUsingSid = [ScriptBlock] {
 
     Try {
         Return (New-Object -TypeName 'System.Security.Principal.SecurityIdentifier' -ArgumentList ([Security.Principal.WellKnownSidType]::"$SecurityIdentifier", $null)).Translate([System.Security.Principal.NTAccount]).Value
-    }
-    Catch {
+    } Catch {
         Return ($null)
     }
 }
@@ -351,17 +339,15 @@ $GetAccountNameUsingSid = [ScriptBlock] {
 [String]$LocalUsersGroup = & $GetAccountNameUsingSid 'BuiltinUsersSid'
 # Test if the current Windows is a Home edition
 Try {
-    If (!((Get-WmiObject -Class Win32_OperatingSystem | Select -Expand Caption) -like "*Home*")){
+    If (!((Get-WmiObject -Class Win32_OperatingSystem | Select-Object -Expand Caption) -like '*Home*')) {
         [string]$LocalPowerUsersGroup = & $GetAccountNameUsingSid 'BuiltinPowerUsersSid'
     }
-}
-Catch{}
+} Catch {}
 [String]$LocalAdministratorsGroup = & $GetAccountNameUsingSid 'BuiltinAdministratorsSid'
 #  Check if script is running in session zero
 If ($IsLocalSystemAccount -or $IsLocalServiceAccount -or $IsNetworkServiceAccount -or $IsServiceAccount) {
     $SessionZero = $true
-}
-Else {
+} Else {
     $SessionZero = $false
 }
 
@@ -375,8 +361,7 @@ Else {
 If ($invokingScript) {
     #  If this script was invoked by another script
     [String]$scriptParentPath = Split-Path -Path $invokingScript -Parent
-}
-Else {
+} Else {
     #  If this script was not invoked by another script, fall back to the directory one level above this script
     [String]$scriptParentPath = (Get-Item -LiteralPath $scriptRoot).Parent.FullName
 }
@@ -526,8 +511,7 @@ If ($configToolkitRequireAdmin -eq $false) {
     If ($HKUPrimaryLanguageShort) {
         #  Use the primary UI language of the logged in user
         [String]$xmlUIMessageLanguage = "UI_Messages_$HKUPrimaryLanguageShort"
-    }
-    Else {
+    } Else {
         #  Default to UI language of the account executing current process (even if it is the SYSTEM account)
         [String]$xmlUIMessageLanguage = "UI_Messages_$currentLanguage"
     }
@@ -606,8 +590,7 @@ If (-not $deploymentType) {
 [String[]]$regKeyApplications = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
 If ($is64Bit) {
     [String]$regKeyLotusNotes = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\Lotus\Notes'
-}
-Else {
+} Else {
     [String]$regKeyLotusNotes = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Lotus\Notes'
 }
 [String]$regKeyAppExecution = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
@@ -655,12 +638,10 @@ If (Test-Path -LiteralPath 'variable:deferDays') {
         # Calculate dpi scale and pixels
         [Int32]$dpiScale = [Math]::Round([Double]$PhysicalScreenHeight / [Double]$LogicalScreenHeight, 2) * 100
         [Int32]$dpiPixels = [Math]::Round(($dpiScale / 100) * 96, 0)
-    }
-    Catch {
+    } Catch {
         [Int32]$dpiScale = 0
         [Int32]$dpiPixels = 0
-    }
-    Finally {
+    } Finally {
         # Release the device context handle and dispose of the graphics object
         If ($null -ne $GraphicsObject) {
             If ($DeviceContextHandle -ne [IntPtr]::Zero) {
@@ -824,12 +805,10 @@ https://psappdeploytoolkit.com
         [String]$CmdletBoundParameters = $CmdletBoundParameters | Format-Table -Property @{ Label = 'Parameter'; Expression = { "[-$($_.Key)]" } }, @{ Label = 'Value'; Expression = { $_.Value }; Alignment = 'Left' }, @{ Label = 'Type'; Expression = { $_.Value.GetType().Name }; Alignment = 'Left' } -AutoSize -Wrap | Out-String
         If ($CmdletBoundParameters) {
             Write-Log -Message "Function invoked with bound parameter(s): `r`n$CmdletBoundParameters" -Source ${CmdletName} -DebugMessage
-        }
-        Else {
+        } Else {
             Write-Log -Message 'Function invoked without any bound parameters.' -Source ${CmdletName} -DebugMessage
         }
-    }
-    ElseIf ($Footer) {
+    } ElseIf ($Footer) {
         Write-Log -Message 'Function End' -Source ${CmdletName} -DebugMessage
     }
 }
@@ -899,11 +878,9 @@ https://psappdeploytoolkit.com
         ## If the MSP is in the Files directory, set the full path to the MSP
         If (Test-Path -LiteralPath (Join-Path -Path $dirFiles -ChildPath $path -ErrorAction 'SilentlyContinue') -PathType 'Leaf' -ErrorAction 'SilentlyContinue') {
             [String]$mspFile = Join-Path -Path $dirFiles -ChildPath $path
-        }
-        ElseIf (Test-Path -LiteralPath $Path -ErrorAction 'SilentlyContinue') {
+        } ElseIf (Test-Path -LiteralPath $Path -ErrorAction 'SilentlyContinue') {
             [String]$mspFile = (Get-Item -LiteralPath $Path).FullName
-        }
-        Else {
+        } Else {
             Write-Log -Message "Failed to find MSP file [$path]." -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to find MSP file [$path]."
@@ -934,24 +911,20 @@ https://psappdeploytoolkit.com
         }
         Try {
             $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($SummaryInformation)
-        }
-        Catch {
+        } Catch {
         }
         Try {
             $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($Database)
-        }
-        Catch {
+        } Catch {
         }
         Try {
             $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($Installer)
-        }
-        Catch {
+        } Catch {
         }
         If ($IsMSPNeeded) {
             If ($AddParameters) {
                 Execute-MSI -Action 'Patch' -Path $Path -AddParameters $AddParameters
-            }
-            Else {
+            } Else {
                 Execute-MSI -Action 'Patch' -Path $Path
             }
         }
@@ -1066,8 +1039,7 @@ https://psappdeploytoolkit.com
         [ValidateNotNull()]
         [String]$Source = $([String]$parentFunctionName = [IO.Path]::GetFileNameWithoutExtension((Get-Variable -Name 'MyInvocation' -Scope 1 -ErrorAction 'SilentlyContinue').Value.MyCommand.Name); If ($parentFunctionName) {
                 $parentFunctionName
-            }
-            Else {
+            } Else {
                 'Unknown'
             }),
         [Parameter(Mandatory = $false, Position = 3)]
@@ -1080,8 +1052,7 @@ https://psappdeploytoolkit.com
         [ValidateNotNullorEmpty()]
         [String]$LogFileDirectory = $(If ($configToolkitCompressLogs) {
                 $logTempFolder
-            }
-            Else {
+            } Else {
                 $configToolkitLogDir
             }),
         [Parameter(Mandatory = $false, Position = 6)]
@@ -1128,12 +1099,10 @@ https://psappdeploytoolkit.com
         Try {
             If ($script:MyInvocation.Value.ScriptName) {
                 [String]$ScriptSource = Split-Path -Path $script:MyInvocation.Value.ScriptName -Leaf -ErrorAction 'Stop'
-            }
-            Else {
+            } Else {
                 [String]$ScriptSource = Split-Path -Path $script:MyInvocation.MyCommand.Definition -Leaf -ErrorAction 'Stop'
             }
-        }
-        Catch {
+        } Catch {
             $ScriptSource = ''
         }
 
@@ -1196,8 +1165,7 @@ https://psappdeploytoolkit.com
         If (-not (Test-Path -LiteralPath $LogFileDirectory -PathType 'Container')) {
             Try {
                 $null = New-Item -Path $LogFileDirectory -Type 'Directory' -Force -ErrorAction 'Stop'
-            }
-            Catch {
+            } Catch {
                 [Boolean]$ExitLoggingFunction = $true
                 #  If error creating directory, write message to console
                 If (-not $ContinueOnError) {
@@ -1245,8 +1213,7 @@ https://psappdeploytoolkit.com
                             [String]$LegacyTextLogLine = "$LegacyMsg [$Source] [Info] :: $Msg"
                         }
                     }
-                }
-                Else {
+                } Else {
                     [String]$ConsoleLogLine = "$LegacyMsg :: $Msg"
                     Switch ($Severity) {
                         3 {
@@ -1268,8 +1235,7 @@ https://psappdeploytoolkit.com
             ## Choose which log type to write to file
             If ($LogType -ieq 'CMTrace') {
                 [String]$LogLine = $CMTraceLogLine
-            }
-            Else {
+            } Else {
                 [String]$LogLine = $LegacyTextLogLine
             }
 
@@ -1277,8 +1243,7 @@ https://psappdeploytoolkit.com
             If (-not $DisableLogging) {
                 Try {
                     $LogLine | Out-File -FilePath $LogFilePath -Append -NoClobber -Force -Encoding 'UTF8' -ErrorAction 'Stop'
-                }
-                Catch {
+                } Catch {
                     If (-not $ContinueOnError) {
                         Write-Host -Object "[$LogDate $LogTime] [$ScriptSection] [${CmdletName}] :: Failed to write message [$Msg] to the log file [$LogFilePath]. `r`n$(Resolve-Error)" -ForegroundColor 'Red'
                     }
@@ -1312,11 +1277,9 @@ https://psappdeploytoolkit.com
                     Write-Log -Message $NewLogMessage @ArchiveLogParams
                 }
             }
-        }
-        Catch {
+        } Catch {
             ## If renaming of file fails, script will continue writing to log file even if size goes over the max file size
-        }
-        Finally {
+        } Finally {
             If ($PassThru) {
                 Write-Output -InputObject ($Message)
             }
@@ -1381,8 +1344,7 @@ https://psappdeploytoolkit.com
     Process {
         Try {
             Write-Output -InputObject (([Char[]]$Name | Where-Object { $invalidFileNameChars -notcontains $_ }) -join '')
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to remove invalid characters from the supplied filename. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
     }
@@ -1539,8 +1501,7 @@ https://psappdeploytoolkit.com
                         Do {
                             Start-Sleep -Milliseconds 250
                         } While ($Archive.Items().Count -eq 0)
-                    }
-                    Finally {
+                    } Finally {
                         #  Release the ComObject representing the source directory
                         $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($CreateFromDirectory)
                     }
@@ -1550,14 +1511,12 @@ https://psappdeploytoolkit.com
                         Try {
                             Write-Log -Message "Recursively deleting the source directory [$Directory] as contents have been successfully archived." -Source ${CmdletName}
                             $null = Remove-Item -LiteralPath $Directory -Recurse -Force -ErrorAction 'Stop'
-                        }
-                        Catch {
+                        } Catch {
                             Write-Log -Message "Failed to recursively delete the source directory [$Directory]. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                         }
                     }
                 }
-            }
-            Else {
+            } Else {
                 ## Create the archive file from a list of one or more files
                 [IO.FileInfo[]]$SourceFilePath = [IO.FileInfo[]]$SourceFilePath
                 ForEach ($File in $SourceFilePath) {
@@ -1574,8 +1533,7 @@ https://psappdeploytoolkit.com
                         Try {
                             Write-Log -Message "Deleting the source file [$($File.FullName)] as it has been successfully archived." -Source ${CmdletName}
                             $null = Remove-Item -LiteralPath $File.FullName -Force -ErrorAction 'Stop'
-                        }
-                        Catch {
+                        } Catch {
                             Write-Log -Message "Failed to delete the source file [$($File.FullName)]. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                         }
                     }
@@ -1588,18 +1546,15 @@ https://psappdeploytoolkit.com
             Try {
                 [Security.AccessControl.DirectorySecurity]$DestinationArchiveDirectoryPathAcl = Get-Acl -Path $DestinationArchiveDirectoryPath -ErrorAction 'Stop'
                 Set-Acl -Path $DestinationPath -AclObject $DestinationArchiveDirectoryPathAcl -ErrorAction 'Stop'
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to apply parent folder's [$DestinationArchiveDirectoryPath] permissions to file [$DestinationPath]. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to archive the requested file(s). `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to archive the requested file(s): $($_.Exception.Message)"
             }
-        }
-        Finally {
+        } Finally {
             ## Release the ComObject representing the archive
             If ($Archive) {
                 $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($Archive)
@@ -1723,8 +1678,7 @@ https://psappdeploytoolkit.com
             If (($msiRebootDetected) -and ($exitCode -ne 1641)) {
                 [Int32]$exitCode = 3010
             }
-        }
-        Else {
+        } Else {
             [Int32]$exitCode = 0
         }
 
@@ -1732,16 +1686,14 @@ https://psappdeploytoolkit.com
         If ($configShowBalloonNotifications) {
             Show-BalloonTip -BalloonTipIcon 'Info' -BalloonTipText $balloonText -NoWait
         }
-    }
-    ElseIf (-not $installSuccess) {
+    } ElseIf (-not $installSuccess) {
         Write-Log -Message "$installName $deploymentTypeName completed with exit code [$exitcode]." -Source ${CmdletName}
         If (($exitCode -eq $configInstallationUIExitCode) -or ($exitCode -eq $configInstallationDeferExitCode)) {
             [String]$balloonText = "$deploymentTypeName $configBalloonTextFastRetry"
             If ($configShowBalloonNotifications) {
                 Show-BalloonTip -BalloonTipIcon 'Warning' -BalloonTipText $balloonText -NoWait
             }
-        }
-        Else {
+        } Else {
             [String]$balloonText = "$deploymentTypeName $configBalloonTextError"
             If ($configShowBalloonNotifications) {
                 Show-BalloonTip -BalloonTipIcon 'Error' -BalloonTipText $balloonText -NoWait
@@ -1764,8 +1716,7 @@ https://psappdeploytoolkit.com
     If ($script:notifyIcon) {
         Try {
             $script:notifyIcon.Dispose()
-        }
-        Catch {
+        } Catch {
         }
     }
     ## Reset powershell window title to its previous title
@@ -1778,8 +1729,7 @@ https://psappdeploytoolkit.com
     ## Exit the script, returning the exit code to SCCM
     If (Test-Path -LiteralPath 'variable:HostInvocation') {
         $script:ExitCode = $exitCode; Exit
-    }
-    Else {
+    } Else {
         Exit $exitCode
     }
 }
@@ -1881,8 +1831,7 @@ https://psappdeploytoolkit.com
             If ($global:Error.Count -eq 0) {
                 #Write-Warning -Message "The `$Error collection is empty"
                 Return
-            }
-            Else {
+            } Else {
                 [Array]$ErrorRecord = $global:Error[0]
             }
         }
@@ -1903,8 +1852,7 @@ https://psappdeploytoolkit.com
                 If ($Prop -eq '*') {
                     [String[]]$PropertySelection = $ObjectProperty
                     Break
-                }
-                ElseIf ($ObjectProperty -contains $Prop) {
+                } ElseIf ($ObjectProperty -contains $Prop) {
                     [String[]]$PropertySelection += $Prop
                 }
             }
@@ -1957,8 +1905,7 @@ https://psappdeploytoolkit.com
                 If ($LogErrorExceptionMsg) {
                     [Array]$LogErrorMessageTmp += $LogErrorExceptionMsg
                 }
-            }
-            Else {
+            } Else {
                 #  Display selected properties in our custom order
                 If ($LogErrorExceptionMsg) {
                     [Array]$LogErrorMessageTmp += $LogErrorExceptionMsg
@@ -2227,8 +2174,7 @@ https://psappdeploytoolkit.com
                 $installPromptTimerPersist = $null
                 $formInstallationPrompt.remove_Load($Install_Prompt_Form_StateCorrection_Load)
                 $formInstallationPrompt.remove_FormClosed($Install_Prompt_Form_Cleanup_FormClosed)
-            }
-            Catch {
+            } Catch {
             }
         }
 
@@ -2243,8 +2189,7 @@ https://psappdeploytoolkit.com
                         [PSADT.UiAutomation]::DestroyMenu($menuHandle)
                     }
                 }
-            }
-            Catch {
+            } Catch {
                 # Not a terminating error if we can't disable the button. Just disable the Control Box instead
                 Write-Log 'Failed to disable the Close button. Disabling the Control Box instead.' -Severity 2 -Source ${CmdletName}
                 $formInstallationPrompt.ControlBox = $false
@@ -2303,8 +2248,7 @@ https://psappdeploytoolkit.com
         $labelText.Size = $System_Drawing_Size
         If ($Icon -ne 'None') {
             $labelText.MinimumSize = New-Object -TypeName 'System.Drawing.Size' -ArgumentList (386, $pictureIcon.Height)
-        }
-        Else {
+        } Else {
             $labelText.MinimumSize = $System_Drawing_Size
         }
         $labelText.MaximumSize = $System_Drawing_Size
@@ -2409,8 +2353,7 @@ https://psappdeploytoolkit.com
             $labelText.Padding = New-Object -TypeName 'System.Windows.Forms.Padding' -ArgumentList (0, 0, 10, 0)
             $pictureIcon.Location = New-Object -TypeName 'System.Drawing.Point' -ArgumentList (0, 0)
             $labelText.Location = New-Object -TypeName 'System.Drawing.Point' -ArgumentList (64, 0)
-        }
-        Else {
+        } Else {
             $labelText.Padding = New-Object -TypeName 'System.Windows.Forms.Padding' -ArgumentList (10, 0, 10, 0)
             $labelText.MinimumSize = $DefaultControlSize
             $labelText.MaximumSize = $DefaultControlSize
@@ -2428,8 +2371,7 @@ https://psappdeploytoolkit.com
         $panelButtons.Size = New-Object -TypeName 'System.Drawing.Size' -ArgumentList (450, 39)
         If ($Icon -ne 'None') {
             $panelButtons.Location = New-Object -TypeName 'System.Drawing.Point' -ArgumentList (64, 0)
-        }
-        Else {
+        } Else {
             $panelButtons.Padding = $paddingNone
         }
         $panelButtons.Margin = $paddingNone
@@ -2538,8 +2480,7 @@ https://psappdeploytoolkit.com
                 $null = $shellApp.UndoMinimizeAll()
                 If ($ExitOnTimeout) {
                     Exit-Script -ExitCode $configInstallationUIExitCode
-                }
-                Else {
+                } Else {
                     Write-Log -Message 'UI timed out but `$ExitOnTimeout set to `$false. Continue...' -Source ${CmdletName}
                 }
             }
@@ -2799,32 +2740,24 @@ https://psappdeploytoolkit.com
 
             If ($hwBIOS.Version -match 'VRTUAL') {
                 $hwType = 'Virtual:Hyper-V'
-            }
-            ElseIf ($hwBIOS.Version -match 'A M I') {
+            } ElseIf ($hwBIOS.Version -match 'A M I') {
                 $hwType = 'Virtual:Virtual PC'
-            }
-            ElseIf ($hwBIOS.Version -like '*Xen*') {
+            } ElseIf ($hwBIOS.Version -like '*Xen*') {
                 $hwType = 'Virtual:Xen'
-            }
-            ElseIf ($hwBIOS.SerialNumber -like '*VMware*') {
+            } ElseIf ($hwBIOS.SerialNumber -like '*VMware*') {
                 $hwType = 'Virtual:VMWare'
-            }
-            ElseIf (($hwMakeModel.Manufacturer -like '*Microsoft*') -and ($hwMakeModel.Model -notlike '*Surface*')) {
+            } ElseIf (($hwMakeModel.Manufacturer -like '*Microsoft*') -and ($hwMakeModel.Model -notlike '*Surface*')) {
                 $hwType = 'Virtual:Hyper-V'
-            }
-            ElseIf ($hwMakeModel.Manufacturer -like '*VMWare*') {
+            } ElseIf ($hwMakeModel.Manufacturer -like '*VMWare*') {
                 $hwType = 'Virtual:VMWare'
-            }
-            ElseIf ($hwMakeModel.Model -like '*Virtual*') {
+            } ElseIf ($hwMakeModel.Model -like '*Virtual*') {
                 $hwType = 'Virtual'
-            }
-            Else {
+            } Else {
                 $hwType = 'Physical'
             }
 
             Write-Output -InputObject ($hwType)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to retrieve hardware platform information. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to retrieve hardware platform information: $($_.Exception.Message)"
@@ -2902,8 +2835,7 @@ https://psappdeploytoolkit.com
 
             Write-Log -Message "Free disk space for drive [$Drive]: [$freeDiskSpace MB]." -Source ${CmdletName}
             Write-Output -InputObject ($freeDiskSpace)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to retrieve free disk space for drive [$Drive]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to retrieve free disk space for drive [$Drive]: $($_.Exception.Message)"
@@ -3032,8 +2964,7 @@ https://psappdeploytoolkit.com
                         If ($regKeyApplicationProps.DisplayName) {
                             [PSObject[]]$regKeyApplication += $regKeyApplicationProps
                         }
-                    }
-                    Catch {
+                    } Catch {
                         Write-Log -Message "Unable to enumerate properties from registry key path [$($UninstallKeyApp.PSPath)]. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                         Continue
                     }
@@ -3068,8 +2999,7 @@ https://psappdeploytoolkit.com
                 ## Determine if application is a 64-bit application
                 [Boolean]$Is64BitApp = If (($is64Bit) -and ($regKeyApp.PSPath -notmatch '^Microsoft\.PowerShell\.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node')) {
                     $true
-                }
-                Else {
+                } Else {
                     $false
                 }
 
@@ -3081,8 +3011,7 @@ https://psappdeploytoolkit.com
                             UninstallSubkey    = $regKeyApp.PSChildName
                             ProductCode        = If ($regKeyApp.PSChildName -match $MSIProductCodeRegExPattern) {
                                 $regKeyApp.PSChildName
-                            }
-                            Else {
+                            } Else {
                                 [String]::Empty
                             }
                             DisplayName        = $appDisplayName
@@ -3107,15 +3036,13 @@ https://psappdeploytoolkit.com
                                 $applicationMatched = $true
                                 Write-Log -Message "Found installed application [$appDisplayName] version [$appDisplayVersion] using exact name matching for search term [$application]." -Source ${CmdletName}
                             }
-                        }
-                        ElseIf ($WildCard) {
+                        } ElseIf ($WildCard) {
                             #  Check for wildcard application name match
                             If ($regKeyApp.DisplayName -like $application) {
                                 $applicationMatched = $true
                                 Write-Log -Message "Found installed application [$appDisplayName] version [$appDisplayVersion] using wildcard matching for search term [$application]." -Source ${CmdletName}
                             }
-                        }
-                        ElseIf ($RegEx) {
+                        } ElseIf ($RegEx) {
                             #  Check for a regex application name match
                             If ($regKeyApp.DisplayName -match $application) {
                                 $applicationMatched = $true
@@ -3133,8 +3060,7 @@ https://psappdeploytoolkit.com
                                 UninstallSubkey    = $regKeyApp.PSChildName
                                 ProductCode        = If ($regKeyApp.PSChildName -match $MSIProductCodeRegExPattern) {
                                     $regKeyApp.PSChildName
-                                }
-                                Else {
+                                } Else {
                                     [String]::Empty
                                 }
                                 DisplayName        = $appDisplayName
@@ -3149,8 +3075,7 @@ https://psappdeploytoolkit.com
                         }
                     }
                 }
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to resolve application details from registry for [$appDisplayName]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 Continue
             }
@@ -3160,8 +3085,7 @@ https://psappdeploytoolkit.com
             ## Write to log the number of entries skipped due to them being considered updates
             If ($UpdatesSkippedCounter -eq 1) {
                 Write-Log -Message 'Skipped 1 entry while searching, because it was considered a Microsoft update.' -Source ${CmdletName}
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Skipped $UpdatesSkippedCounter entries while searching, because they were considered Microsoft updates." -Source ${CmdletName}
             }
         }
@@ -3407,8 +3331,7 @@ https://psappdeploytoolkit.com
 
             If ($IncludeUpdatesAndHotfixes) {
                 [PSObject]$productCodeNameVersion = Get-InstalledApplication -ProductCode $path -IncludeUpdatesAndHotfixes | Select-Object -Property 'Publisher', 'DisplayName', 'DisplayVersion' -First 1 -ErrorAction 'SilentlyContinue'
-            }
-            Else {
+            } Else {
                 [PSObject]$productCodeNameVersion = Get-InstalledApplication -ProductCode $path | Select-Object -Property 'Publisher', 'DisplayName', 'DisplayVersion' -First 1 -ErrorAction 'SilentlyContinue'
             }
 
@@ -3417,23 +3340,19 @@ https://psappdeploytoolkit.com
                 If ($productCodeNameVersion) {
                     If ($productCodeNameVersion.Publisher) {
                         $logName = (Remove-InvalidFileNameChars -Name ($productCodeNameVersion.Publisher + '_' + $productCodeNameVersion.DisplayName + '_' + $productCodeNameVersion.DisplayVersion)) -replace ' ', ''
-                    }
-                    Else {
+                    } Else {
                         $logName = (Remove-InvalidFileNameChars -Name ($productCodeNameVersion.DisplayName + '_' + $productCodeNameVersion.DisplayVersion)) -replace ' ', ''
                     }
-                }
-                Else {
+                } Else {
                     #  Out of other options, make the Product Code the name of the log file
                     $logName = $Path
                 }
             }
-        }
-        Else {
+        } Else {
             #  Get the log file name without file extension
             If (-not $logName) {
                 $logName = ([IO.FileInfo]$path).BaseName
-            }
-            ElseIf ('.log', '.txt' -contains [IO.Path]::GetExtension($logName)) {
+            } ElseIf ('.log', '.txt' -contains [IO.Path]::GetExtension($logName)) {
                 $logName = [IO.Path]::GetFileNameWithoutExtension($logName)
             }
         }
@@ -3441,8 +3360,7 @@ https://psappdeploytoolkit.com
         If ($configToolkitCompressLogs) {
             ## Build the log file path
             [String]$logPath = Join-Path -Path $logTempFolder -ChildPath $logName
-        }
-        Else {
+        } Else {
             ## Create the Log directory if it doesn't already exist
             If (-not (Test-Path -LiteralPath $configMSILogDir -PathType 'Container' -ErrorAction 'SilentlyContinue')) {
                 $null = New-Item -Path $configMSILogDir -ItemType 'Directory' -ErrorAction 'SilentlyContinue'
@@ -3455,8 +3373,7 @@ https://psappdeploytoolkit.com
         If ($deployModeSilent) {
             $msiInstallDefaultParams = $configMSISilentParams
             $msiUninstallDefaultParams = $configMSISilentParams
-        }
-        Else {
+        } Else {
             $msiInstallDefaultParams = $configMSIInstallParams
             $msiUninstallDefaultParams = $configMSIUninstallParams
         }
@@ -3491,14 +3408,11 @@ https://psappdeploytoolkit.com
         ## If the MSI is in the Files directory, set the full path to the MSI
         If (Test-Path -LiteralPath (Join-Path -Path $dirFiles -ChildPath $path -ErrorAction 'SilentlyContinue') -PathType 'Leaf' -ErrorAction 'SilentlyContinue') {
             [String]$msiFile = Join-Path -Path $dirFiles -ChildPath $path
-        }
-        ElseIf (Test-Path -LiteralPath $Path -ErrorAction 'SilentlyContinue') {
+        } ElseIf (Test-Path -LiteralPath $Path -ErrorAction 'SilentlyContinue') {
             [String]$msiFile = (Get-Item -LiteralPath $Path).FullName
-        }
-        ElseIf ($PathIsProductCode) {
+        } ElseIf ($PathIsProductCode) {
             [String]$msiFile = $Path
-        }
-        Else {
+        } Else {
             Write-Log -Message "Failed to find MSI file [$path]." -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to find MSI file [$path]."
@@ -3540,16 +3454,14 @@ https://psappdeploytoolkit.com
         ## Get the ProductCode of the MSI
         If ($PathIsProductCode) {
             [String]$MSIProductCode = $path
-        }
-        ElseIf ([IO.Path]::GetExtension($msiFile) -eq '.msi') {
+        } ElseIf ([IO.Path]::GetExtension($msiFile) -eq '.msi') {
             Try {
                 [Hashtable]$GetMsiTablePropertySplat = @{ Path = $msiFile; Table = 'Property'; ContinueOnError = $false }
                 If ($transforms) {
                     $GetMsiTablePropertySplat.Add( 'TransformPath', $transforms )
                 }
                 [String]$MSIProductCode = Get-MsiTableProperty @GetMsiTablePropertySplat | Select-Object -ExpandProperty 'ProductCode' -ErrorAction 'Stop'
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to get the ProductCode from the MSI file. Continue with requested action [$Action]..." -Source ${CmdletName}
             }
         }
@@ -3570,8 +3482,7 @@ https://psappdeploytoolkit.com
         #  Replace default parameters if specified.
         If ($Parameters) {
             $argsMSI = "$argsMSI $Parameters"
-        }
-        Else {
+        } Else {
             $argsMSI = "$argsMSI $msiDefaultParams"
         }
         #  Add reinstallmode and reinstall variable for Patch
@@ -3585,8 +3496,7 @@ https://psappdeploytoolkit.com
         #  Add custom Logging Options if specified, otherwise, add default Logging Options from Config file
         If ($LoggingOptions) {
             $argsMSI = "$argsMSI $LoggingOptions $msiLogFile"
-        }
-        Else {
+        } Else {
             $argsMSI = "$argsMSI $configMSILoggingOptions $msiLogFile"
         }
 
@@ -3594,24 +3504,20 @@ https://psappdeploytoolkit.com
         If ($MSIProductCode) {
             If ($SkipMSIAlreadyInstalledCheck) {
                 [Boolean]$IsMsiInstalled = $false
-            }
-            Else {
+            } Else {
                 If ($IncludeUpdatesAndHotfixes) {
                     [PSObject]$MsiInstalled = Get-InstalledApplication -ProductCode $MSIProductCode -IncludeUpdatesAndHotfixes
-                }
-                Else {
+                } Else {
                     [PSObject]$MsiInstalled = Get-InstalledApplication -ProductCode $MSIProductCode
                 }
                 If ($MsiInstalled) {
                     [Boolean]$IsMsiInstalled = $true
                 }
             }
-        }
-        Else {
+        } Else {
             If ($Action -eq 'Install') {
                 [Boolean]$IsMsiInstalled = $false
-            }
-            Else {
+            } Else {
                 [Boolean]$IsMsiInstalled = $true
             }
         }
@@ -3619,8 +3525,7 @@ https://psappdeploytoolkit.com
         If (($IsMsiInstalled) -and ($Action -eq 'Install')) {
             Write-Log -Message "The MSI is already installed on this system. Skipping action [$Action]..." -Source ${CmdletName}
             [PSObject]$ExecuteResults = @{ ExitCode = 1638; StdOut = 0; StdErr = '' }
-        }
-        ElseIf (((-not $IsMsiInstalled) -and ($Action -eq 'Install')) -or ($IsMsiInstalled)) {
+        } ElseIf (((-not $IsMsiInstalled) -and ($Action -eq 'Install')) -or ($IsMsiInstalled)) {
             Write-Log -Message "Executing MSI action [$Action]..." -Source ${CmdletName}
             #  Build the hashtable with the options that will be passed to Execute-Process using splatting
             [Hashtable]$ExecuteProcessSplat = @{
@@ -3652,14 +3557,12 @@ https://psappdeploytoolkit.com
             #  Call the Execute-Process function
             If ($PassThru) {
                 [PSObject]$ExecuteResults = Execute-Process @ExecuteProcessSplat
-            }
-            Else {
+            } Else {
                 Execute-Process @ExecuteProcessSplat
             }
             #  Refresh environment variables for Windows Explorer process as Windows does not consistently update environment variables created by MSIs
             Update-Desktop
-        }
-        Else {
+        } Else {
             Write-Log -Message "The MSI is not installed on this system. Skipping action [$Action]..." -Source ${CmdletName}
         }
     }
@@ -3853,8 +3756,7 @@ https://psappdeploytoolkit.com
         [Hashtable]$GetInstalledApplicationSplat = @{ Name = $name }
         If ($Exact) {
             $GetInstalledApplicationSplat.Add( 'Exact', $Exact)
-        }
-        ElseIf ($WildCard) {
+        } ElseIf ($WildCard) {
             $GetInstalledApplicationSplat.Add( 'WildCard', $WildCard)
         }
         If ($IncludeUpdatesAndHotfixes) {
@@ -3883,38 +3785,31 @@ https://psappdeploytoolkit.com
                             If ($installedApplication.($Filter[0]) -match $Filter[1]) {
                                 [Boolean]$addAppToRemoveList = $true
                                 Write-Log -Message "Preserve removal of application [$($installedApplication.DisplayName) $($installedApplication.Version)] because of regex match against [-FilterApplication] criteria." -Source ${CmdletName}
-                            }
-                            Else {
+                            } Else {
                                 [Boolean]$addAppToRemoveList = $false
                                 Break
                             }
-                        }
-                        ElseIf ($Filter[2] -eq 'Contains') {
+                        } ElseIf ($Filter[2] -eq 'Contains') {
                             If ($installedApplication.($Filter[0]) -match [RegEx]::Escape($Filter[1])) {
                                 [Boolean]$addAppToRemoveList = $true
                                 Write-Log -Message "Preserve removal of application [$($installedApplication.DisplayName) $($installedApplication.Version)] because of contains match against [-FilterApplication] criteria." -Source ${CmdletName}
-                            }
-                            Else {
+                            } Else {
                                 [Boolean]$addAppToRemoveList = $false
                                 Break
                             }
-                        }
-                        ElseIf ($Filter[2] -eq 'WildCard') {
+                        } ElseIf ($Filter[2] -eq 'WildCard') {
                             If ($installedApplication.($Filter[0]) -like $Filter[1]) {
                                 [Boolean]$addAppToRemoveList = $true
                                 Write-Log -Message "Preserve removal of application [$($installedApplication.DisplayName) $($installedApplication.Version)] because of wildcard match against [-FilterApplication] criteria." -Source ${CmdletName}
-                            }
-                            Else {
+                            } Else {
                                 [Boolean]$addAppToRemoveList = $false
                                 Break
                             }
-                        }
-                        ElseIf ($Filter[2] -eq 'Exact') {
+                        } ElseIf ($Filter[2] -eq 'Exact') {
                             If ($installedApplication.($Filter[0]) -eq $Filter[1]) {
                                 [Boolean]$addAppToRemoveList = $true
                                 Write-Log -Message "Preserve removal of application [$($installedApplication.DisplayName) $($installedApplication.Version)] because of exact match against [-FilterApplication] criteria." -Source ${CmdletName}
-                            }
-                            Else {
+                            } Else {
                                 [Boolean]$addAppToRemoveList = $false
                                 Break
                             }
@@ -3931,22 +3826,19 @@ https://psappdeploytoolkit.com
                                 Write-Log -Message "Skipping removal of application [$($installedApplication.DisplayName) $($installedApplication.Version)] because of regex match against [-ExcludeFromUninstall] criteria." -Source ${CmdletName}
                                 Break
                             }
-                        }
-                        ElseIf ($Exclude[2] -eq 'Contains') {
+                        } ElseIf ($Exclude[2] -eq 'Contains') {
                             If ($installedApplication.($Exclude[0]) -match [RegEx]::Escape($Exclude[1])) {
                                 [Boolean]$addAppToRemoveList = $false
                                 Write-Log -Message "Skipping removal of application [$($installedApplication.DisplayName) $($installedApplication.Version)] because of contains match against [-ExcludeFromUninstall] criteria." -Source ${CmdletName}
                                 Break
                             }
-                        }
-                        ElseIf ($Exclude[2] -eq 'WildCard') {
+                        } ElseIf ($Exclude[2] -eq 'WildCard') {
                             If ($installedApplication.($Exclude[0]) -like $Exclude[1]) {
                                 [Boolean]$addAppToRemoveList = $false
                                 Write-Log -Message "Skipping removal of application [$($installedApplication.DisplayName) $($installedApplication.Version)] because of wildcard match against [-ExcludeFromUninstall] criteria." -Source ${CmdletName}
                                 Break
                             }
-                        }
-                        ElseIf ($Exclude[2] -eq 'Exact') {
+                        } ElseIf ($Exclude[2] -eq 'Exact') {
                             If ($installedApplication.($Exclude[0]) -eq $Exclude[1]) {
                                 [Boolean]$addAppToRemoveList = $false
                                 Write-Log -Message "Skipping removal of application [$($installedApplication.DisplayName) $($installedApplication.Version)] because of exact match against [-ExcludeFromUninstall] criteria." -Source ${CmdletName}
@@ -3971,8 +3863,7 @@ https://psappdeploytoolkit.com
         }
         If ($Parameters) {
             $ExecuteMSISplat.Add( 'Parameters', $Parameters)
-        }
-        ElseIf ($AddParameters) {
+        } ElseIf ($AddParameters) {
             $ExecuteMSISplat.Add( 'AddParameters', $AddParameters)
         }
         If ($LoggingOptions) {
@@ -3994,13 +3885,11 @@ https://psappdeploytoolkit.com
                 $ExecuteMSISplat.Path = $removeMSIApplication.ProductCode
                 If ($PassThru) {
                     [PSObject[]]$ExecuteResults += Execute-MSI @ExecuteMSISplat
-                }
-                Else {
+                } Else {
                     Execute-MSI @ExecuteMSISplat
                 }
             }
-        }
-        Else {
+        } Else {
             Write-Log -Message 'No applications found for removal. Continue...' -Source ${CmdletName}
         }
     }
@@ -4210,8 +4099,7 @@ https://psappdeploytoolkit.com
                     }
                     Return
                 }
-            }
-            Else {
+            } Else {
                 #  The first directory to search will be the 'Files' subdirectory of the script directory
                 [String]$PathFolders = $dirFiles
                 #  Add the current location of the console (Windows always searches this location first)
@@ -4228,8 +4116,7 @@ https://psappdeploytoolkit.com
                 If ($FullyQualifiedPath) {
                     Write-Log -Message "[$Path] successfully resolved to fully qualified path [$FullyQualifiedPath]." -Source ${CmdletName}
                     $Path = $FullyQualifiedPath
-                }
-                Else {
+                } Else {
                     Write-Log -Message "[$Path] contains an invalid path or file name." -Severity 3 -Source ${CmdletName}
                     If (-not $ContinueOnError) {
                         Throw "[$Path] contains an invalid path or file name."
@@ -4311,17 +4198,14 @@ https://psappdeploytoolkit.com
                 If ($Parameters) {
                     If ($Parameters -match '-Command \&') {
                         Write-Log -Message "Executing [$Path [PowerShell ScriptBlock]]..." -Source ${CmdletName}
-                    }
-                    Else {
+                    } Else {
                         If ($SecureParameters) {
                             Write-Log -Message "Executing [$Path (Parameters Hidden)]..." -Source ${CmdletName}
-                        }
-                        Else {
+                        } Else {
                             Write-Log -Message "Executing [$Path $Parameters]..." -Source ${CmdletName}
                         }
                     }
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Executing [$Path]..." -Source ${CmdletName}
                 }
 
@@ -4332,13 +4216,11 @@ https://psappdeploytoolkit.com
                         If ($process.HasExited -eq $false) {
                             Write-Log -Message "Changing the priority class for the process to [$PriorityClass]" -Source ${CmdletName}
                             $process.PriorityClass = $PriorityClass
-                        }
-                        Else {
+                        } Else {
                             Write-Log -Message "Cannot change the priority class for the process to [$PriorityClass], because the process has exited already." -Severity 2 -Source ${CmdletName}
                         }
 
-                    }
-                    Catch {
+                    } Catch {
                         Write-Log -Message 'Failed to change the priority class for the process.' -Severity 2 -Source ${CmdletName}
                     }
                 }
@@ -4351,29 +4233,24 @@ https://psappdeploytoolkit.com
                             Write-Log -Message 'PassThru parameter specified, returning process details object.' -Source ${CmdletName}
                             [PSObject]$ProcessDetails = New-Object -TypeName 'PSObject' -Property @{ Id = If ($process.Id) {
                                     $process.Id
-                                }
-                                Else {
+                                } Else {
                                     $null
                                 } ; Handle                                                              = If ($process.Handle) {
                                     $process.Handle
-                                }
-                                Else {
+                                } Else {
                                     [IntPtr]::Zero
                                 }; ProcessName                                                          = If ($process.ProcessName) {
                                     $process.ProcessName
-                                }
-                                Else {
+                                } Else {
                                     ''
                                 }
                             }
                             Write-Output -InputObject ($ProcessDetails)
-                        }
-                        Else {
+                        } Else {
                             Write-Log -Message 'PassThru parameter specified, however the process has already exited.' -Source ${CmdletName}
                         }
                     }
-                }
-                Else {
+                } Else {
                     If ($processStartInfo.UseShellExecute -eq $false) {
                         $process.BeginOutputReadLine()
                         $process.BeginErrorReadLine()
@@ -4389,8 +4266,7 @@ https://psappdeploytoolkit.com
                     ## Get the exit code for the process
                     Try {
                         [Int32]$returnCode = $process.ExitCode
-                    }
-                    Catch [System.Management.Automation.PSInvalidCastException] {
+                    } Catch [System.Management.Automation.PSInvalidCastException] {
                         #  Catch exit codes that are out of int32 range
                         [Int32]$returnCode = 60013
                     }
@@ -4411,8 +4287,7 @@ https://psappdeploytoolkit.com
                         }
                     }
                 }
-            }
-            Finally {
+            } Finally {
                 If ($processStartInfo.UseShellExecute -eq $false) {
                     ## Make sure the standard output and error event is unregistered
                     If ($stdOutEvent) {
@@ -4442,8 +4317,7 @@ https://psappdeploytoolkit.com
                     ## Check whether * was specified, which would tell us to ignore all exit codes
                     If ($ignoreExitCodes.Trim() -eq '*') {
                         $ignoreExitCodeMatch = $true
-                    }
-                    Else {
+                    } Else {
                         ## Split the processes on a comma
                         [Int32[]]$ignoreExitCodesArray = $ignoreExitCodes -split ','
                         ForEach ($ignoreCode in $ignoreExitCodesArray) {
@@ -4459,13 +4333,11 @@ https://psappdeploytoolkit.com
                     Write-Log -Message 'PassThru parameter specified, returning execution results object.' -Source ${CmdletName}
                     [PSObject]$ExecutionResults = New-Object -TypeName 'PSObject' -Property @{ ExitCode = $returnCode; StdOut = If ($stdOut) {
                             $stdOut
-                        }
-                        Else {
+                        } Else {
                             ''
                         }; StdErr = If ($stdErr) {
                             $stdErr
-                        }
-                        Else {
+                        } Else {
                             ''
                         }
                     }
@@ -4474,24 +4346,18 @@ https://psappdeploytoolkit.com
 
                 If ($ignoreExitCodeMatch) {
                     Write-Log -Message "Execution completed and the exit code [$returncode] is being ignored." -Source ${CmdletName}
-                }
-                ElseIf (($returnCode -eq 3010) -or ($returnCode -eq 1641)) {
+                } ElseIf (($returnCode -eq 3010) -or ($returnCode -eq 1641)) {
                     Write-Log -Message "Execution completed successfully with exit code [$returnCode]. A reboot is required." -Severity 2 -Source ${CmdletName}
                     Set-Variable -Name 'msiRebootDetected' -Value $true -Scope 'Script'
-                }
-                ElseIf (($returnCode -eq 1605) -and ($Path -match 'msiexec')) {
+                } ElseIf (($returnCode -eq 1605) -and ($Path -match 'msiexec')) {
                     Write-Log -Message "Execution failed with exit code [$returnCode] because the product is not currently installed." -Severity 3 -Source ${CmdletName}
-                }
-                ElseIf (($returnCode -eq -2145124329) -and ($Path -match 'wusa')) {
+                } ElseIf (($returnCode -eq -2145124329) -and ($Path -match 'wusa')) {
                     Write-Log -Message "Execution failed with exit code [$returnCode] because the Windows Update is not applicable to this system." -Severity 3 -Source ${CmdletName}
-                }
-                ElseIf (($returnCode -eq 17025) -and ($Path -match 'fullfile')) {
+                } ElseIf (($returnCode -eq 17025) -and ($Path -match 'fullfile')) {
                     Write-Log -Message "Execution failed with exit code [$returnCode] because the Office Update is not applicable to this system." -Severity 3 -Source ${CmdletName}
-                }
-                ElseIf ($returnCode -eq 0) {
+                } ElseIf ($returnCode -eq 0) {
                     Write-Log -Message "Execution completed successfully with exit code [$returnCode]." -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     [String]$MsiExitCodeMessage = ''
                     If ($Path -match 'msiexec') {
                         [String]$MsiExitCodeMessage = Get-MsiExitCodeMessage -MsiExitCode $returnCode
@@ -4499,8 +4365,7 @@ https://psappdeploytoolkit.com
 
                     If ($MsiExitCodeMessage) {
                         Write-Log -Message "Execution failed with exit code [$returnCode]: $MsiExitCodeMessage" -Severity 3 -Source ${CmdletName}
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message "Execution failed with exit code [$returnCode]." -Severity 3 -Source ${CmdletName}
                     }
 
@@ -4509,29 +4374,25 @@ https://psappdeploytoolkit.com
                     }
                 }
             }
-        }
-        Catch {
+        } Catch {
             If ([String]::IsNullOrEmpty([String]$returnCode)) {
                 [Int32]$returnCode = 60002
                 Write-Log -Message "Function failed, setting exit code to [$returnCode]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Function failed, setting exit code to [$returnCode]. $($_.Exception.Message)"
                 }
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Execution completed with exit code [$returnCode]. Function failed. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             }
 
             If ($PassThru) {
                 [PSObject]$ExecutionResults = New-Object -TypeName 'PSObject' -Property @{ ExitCode = $returnCode; StdOut = If ($stdOut) {
                         $stdOut
-                    }
-                    Else {
+                    } Else {
                         ''
                     }; StdErr = If ($stdErr) {
                         $stdErr
-                    }
-                    Else {
+                    } Else {
                         ''
                     }
                 }
@@ -4610,8 +4471,7 @@ Returns the message for the MSI error code.
             Write-Log -Message "Getting message for exit code [$MsiExitCode]." -Source ${CmdletName}
             [String]$MsiExitCodeMsg = [PSADT.Msi]::GetMessageFromMsiExitCode($MsiExitCode)
             Write-Output -InputObject ($MsiExitCodeMsg)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to get message for exit code [$MsiExitCode]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
     }
@@ -4698,11 +4558,9 @@ This is an internal script function and should typically not be called directly.
         [Timespan]$MutexWaitTime = [Timespan]::FromMilliseconds($MutexWaitTimeInMilliseconds)
         If ($MutexWaitTime.TotalMinutes -ge 1) {
             [String]$WaitLogMsg = "$($MutexWaitTime.TotalMinutes) minute(s)"
-        }
-        ElseIf ($MutexWaitTime.TotalSeconds -ge 1) {
+        } ElseIf ($MutexWaitTime.TotalSeconds -ge 1) {
             [String]$WaitLogMsg = "$($MutexWaitTime.TotalSeconds) second(s)"
-        }
-        Else {
+        } Else {
             [String]$WaitLogMsg = "$($MutexWaitTime.Milliseconds) millisecond(s)"
         }
         [Boolean]$IsUnhandledException = $false
@@ -4720,46 +4578,37 @@ This is an internal script function and should typically not be called directly.
             [Threading.Mutex]$OpenExistingMutex = [Threading.Mutex]::OpenExisting($MutexName)
             ## Attempt to acquire an exclusive lock on the mutex. Use a Timespan to specify a timeout value after which no further attempt is made to acquire a lock on the mutex.
             $IsMutexFree = $OpenExistingMutex.WaitOne($MutexWaitTime, $false)
-        }
-        Catch [Threading.WaitHandleCannotBeOpenedException] {
+        } Catch [Threading.WaitHandleCannotBeOpenedException] {
             ## The named mutex does not exist
             $IsMutexFree = $true
-        }
-        Catch [ObjectDisposedException] {
+        } Catch [ObjectDisposedException] {
             ## Mutex was disposed between opening it and attempting to wait on it
             $IsMutexFree = $true
-        }
-        Catch [UnauthorizedAccessException] {
+        } Catch [UnauthorizedAccessException] {
             ## The named mutex exists, but the user does not have the security access required to use it
             $IsMutexFree = $false
-        }
-        Catch [Threading.AbandonedMutexException] {
+        } Catch [Threading.AbandonedMutexException] {
             ## The wait completed because a thread exited without releasing a mutex. This exception is thrown when one thread acquires a mutex object that another thread has abandoned by exiting without releasing it.
             $IsMutexFree = $true
-        }
-        Catch {
+        } Catch {
             $IsUnhandledException = $true
             ## Return $true, to signify that mutex is available, because function was unable to successfully complete a check due to an unhandled exception. Default is to err on the side of the mutex being available on a hard failure.
             Write-Log -Message "Unable to check if mutex [$MutexName] is available due to an unhandled exception. Will default to return value of [$true]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             $IsMutexFree = $true
-        }
-        Finally {
+        } Finally {
             If ($IsMutexFree) {
                 If (-not $IsUnhandledException) {
                     Write-Log -Message "Mutex [$MutexName] is available for an exclusive lock." -Source ${CmdletName}
                 }
-            }
-            Else {
+            } Else {
                 If ($MutexName -eq 'Global\_MSIExecute') {
                     ## Get the command line for the MSI installation in progress
                     Try {
                         [String]$msiInProgressCmdLine = Get-WmiObject -Class 'Win32_Process' -Filter "name = 'msiexec.exe'" -ErrorAction 'Stop' | Where-Object { $_.CommandLine } | Select-Object -ExpandProperty 'CommandLine' | Where-Object { $_ -match '\.msi' } | ForEach-Object { $_.Trim() }
-                    }
-                    Catch {
+                    } Catch {
                     }
                     Write-Log -Message "Mutex [$MutexName] is not available for an exclusive lock because the following MSI installation is in progress [$msiInProgressCmdLine]." -Severity 2 -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Mutex [$MutexName] is not available because another thread already has an exclusive lock on it." -Source ${CmdletName}
                 }
             }
@@ -4844,12 +4693,10 @@ https://psappdeploytoolkit.com
             If (-not (Test-Path -LiteralPath $Path -PathType 'Container')) {
                 Write-Log -Message "Creating folder [$Path]." -Source ${CmdletName}
                 $null = New-Item -Path $Path -ItemType 'Directory' -ErrorAction 'Stop' -Force
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Folder [$Path] already exists." -Source ${CmdletName}
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to create folder [$Path]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to create folder [$Path]: $($_.Exception.Message)"
@@ -4951,14 +4798,12 @@ https://psappdeploytoolkit.com
                                 If ($ItemChildItems.Count -eq 0) {
                                     # The folder is empty, delete it
                                     Remove-Item -LiteralPath $item.FullName -Force -ErrorAction 'SilentlyContinue' -ErrorVariable '+ErrorRemoveFolder'
-                                }
-                                Else {
+                                } Else {
                                     # Folder is not empty, skip it
                                     $SubfoldersSkipped++
                                     Continue
                                 }
-                            }
-                            Else {
+                            } Else {
                                 # Item is a file. Delete it
                                 Remove-Item -LiteralPath $item.FullName -Force -ErrorAction 'SilentlyContinue' -ErrorVariable '+ErrorRemoveFolder'
                             }
@@ -4966,12 +4811,10 @@ https://psappdeploytoolkit.com
                         If ($SubfoldersSkipped -gt 0) {
                             Throw "[$SubfoldersSkipped] subfolders are not empty!"
                         }
-                    }
-                    Else {
+                    } Else {
                         Remove-Item -LiteralPath $Path -Force -ErrorAction 'SilentlyContinue' -ErrorVariable '+ErrorRemoveFolder'
                     }
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Deleting folder [$path] recursively..." -Source ${CmdletName}
                     Remove-Item -LiteralPath $Path -Force -Recurse -ErrorAction 'SilentlyContinue' -ErrorVariable '+ErrorRemoveFolder'
                 }
@@ -4979,15 +4822,13 @@ https://psappdeploytoolkit.com
                 If ($ErrorRemoveFolder) {
                     Throw $ErrorRemoveFolder
                 }
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to delete folder(s) and file(s) from path [$path]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to delete folder(s) and file(s) from path [$path]: $($_.Exception.Message)"
                 }
             }
-        }
-        Else {
+        } Else {
             Write-Log -Message "Folder [$Path] does not exist." -Source ${CmdletName}
         }
     }
@@ -5099,39 +4940,32 @@ https://psappdeploytoolkit.com
                         $null = Get-ChildItem -Path $path -Recurse -Force -ErrorAction 'SilentlyContinue' | Where-Object { -not $_.PSIsContainer } | ForEach-Object {
                             Copy-Item -Path ($_.FullName) -Destination $destination -Force -ErrorAction 'SilentlyContinue' -ErrorVariable 'FileCopyError'
                         }
-                    }
-                    Else {
+                    } Else {
                         $null = Get-ChildItem -Path $path -Recurse -Force -ErrorAction 'SilentlyContinue' | Where-Object { -not $_.PSIsContainer } | ForEach-Object {
                             Copy-Item -Path ($_.FullName) -Destination $destination -Force -ErrorAction 'Stop'
                         }
                     }
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Copying file in path [$path] to destination [$destination]." -Source ${CmdletName}
                     If ($ContinueFileCopyOnError) {
                         $null = Copy-Item -Path $path -Destination $destination -Force -ErrorAction 'SilentlyContinue' -ErrorVariable 'FileCopyError'
-                    }
-                    Else {
+                    } Else {
                         $null = Copy-Item -Path $path -Destination $destination -Force -ErrorAction 'Stop'
                     }
                 }
-            }
-            Else {
+            } Else {
                 If ($Recurse) {
                     Write-Log -Message "Copying file(s) recursively in path [$path] to destination [$destination]." -Source ${CmdletName}
                     If ($ContinueFileCopyOnError) {
                         $null = Copy-Item -Path $Path -Destination $Destination -Force -Recurse -ErrorAction 'SilentlyContinue' -ErrorVariable 'FileCopyError'
-                    }
-                    Else {
+                    } Else {
                         $null = Copy-Item -Path $Path -Destination $Destination -Force -Recurse -ErrorAction 'Stop'
                     }
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Copying file in path [$path] to destination [$destination]." -Source ${CmdletName}
                     If ($ContinueFileCopyOnError) {
                         $null = Copy-Item -Path $Path -Destination $Destination -Force -ErrorAction 'SilentlyContinue' -ErrorVariable 'FileCopyError'
-                    }
-                    Else {
+                    } Else {
                         $null = Copy-Item -Path $Path -Destination $Destination -Force -ErrorAction 'Stop'
                     }
                 }
@@ -5139,12 +4973,10 @@ https://psappdeploytoolkit.com
 
             If ($FileCopyError) {
                 Write-Log -Message "The following warnings were detected while copying file(s) in path [$path] to destination [$destination]. `r`n$FileCopyError" -Severity 2 -Source ${CmdletName}
-            }
-            Else {
+            } Else {
                 Write-Log -Message 'File copy completed successfully.' -Source ${CmdletName}
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to copy file(s) in path [$path] to destination [$destination]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to copy file(s) in path [$path] to destination [$destination]: $($_.Exception.Message)"
@@ -5234,36 +5066,31 @@ https://psappdeploytoolkit.com
     Process {
         ## Build hashtable of parameters/value pairs to be passed to Remove-Item cmdlet
         [Hashtable]$RemoveFileSplat = @{ 'Recurse' = $Recurse
-                                          'Force'                                = $true
-                                          'ErrorVariable'                        = '+ErrorRemoveItem'
+            'Force'                                = $true
+            'ErrorVariable'                        = '+ErrorRemoveItem'
         }
         If ($ContinueOnError) {
             $RemoveFileSplat.Add('ErrorAction', 'SilentlyContinue')
-        }
-        Else {
+        } Else {
             $RemoveFileSplat.Add('ErrorAction', 'Stop')
         }
 
         ## Resolve the specified path, if the path does not exist, display a warning instead of an error
         If ($PSCmdlet.ParameterSetName -eq 'Path') {
             [String[]]$SpecifiedPath = $Path
-        }
-        Else {
+        } Else {
             [String[]]$SpecifiedPath = $LiteralPath
         }
         ForEach ($Item in $SpecifiedPath) {
             Try {
                 If ($PSCmdlet.ParameterSetName -eq 'Path') {
                     [String[]]$ResolvedPath += Resolve-Path -Path $Item -ErrorAction 'Stop' | Where-Object { $_.Path } | Select-Object -ExpandProperty 'Path' -ErrorAction 'Stop'
-                }
-                Else {
+                } Else {
                     [String[]]$ResolvedPath += Resolve-Path -LiteralPath $Item -ErrorAction 'Stop' | Where-Object { $_.Path } | Select-Object -ExpandProperty 'Path' -ErrorAction 'Stop'
                 }
-            }
-            Catch [System.Management.Automation.ItemNotFoundException] {
+            } Catch [System.Management.Automation.ItemNotFoundException] {
                 Write-Log -Message "Unable to resolve file(s) for deletion in path [$Item] because path does not exist." -Severity 2 -Source ${CmdletName}
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to resolve file(s) for deletion in path [$Item]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to resolve file(s) for deletion in path [$Item]: $($_.Exception.Message)"
@@ -5277,17 +5104,14 @@ https://psappdeploytoolkit.com
                 Try {
                     If (($Recurse) -and (Test-Path -LiteralPath $Item -PathType 'Container')) {
                         Write-Log -Message "Deleting file(s) recursively in path [$Item]..." -Source ${CmdletName}
-                    }
-                    ElseIf ((-not $Recurse) -and (Test-Path -LiteralPath $Item -PathType 'Container')) {
+                    } ElseIf ((-not $Recurse) -and (Test-Path -LiteralPath $Item -PathType 'Container')) {
                         Write-Log -Message "Skipping folder [$Item] because the Recurse switch was not specified." -Source ${CmdletName}
                         Continue
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message "Deleting file in path [$Item]..." -Source ${CmdletName}
                     }
                     $null = Remove-Item @RemoveFileSplat -LiteralPath $Item
-                }
-                Catch {
+                } Catch {
                     Write-Log -Message "Failed to delete file(s) in path [$Item]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                     If (-not $ContinueOnError) {
                         Throw "Failed to delete file(s) in path [$Item]: $($_.Exception.Message)"
@@ -5382,20 +5206,15 @@ https://psappdeploytoolkit.com
         ## Convert the registry key hive to the full path, only match if at the beginning of the line
         If ($Key -match '^HKLM') {
             $Key = $Key -replace '^HKLM:\\', 'HKEY_LOCAL_MACHINE\' -replace '^HKLM:', 'HKEY_LOCAL_MACHINE\' -replace '^HKLM\\', 'HKEY_LOCAL_MACHINE\'
-        }
-        ElseIf ($Key -match '^HKCR') {
+        } ElseIf ($Key -match '^HKCR') {
             $Key = $Key -replace '^HKCR:\\', 'HKEY_CLASSES_ROOT\' -replace '^HKCR:', 'HKEY_CLASSES_ROOT\' -replace '^HKCR\\', 'HKEY_CLASSES_ROOT\'
-        }
-        ElseIf ($Key -match '^HKCU') {
+        } ElseIf ($Key -match '^HKCU') {
             $Key = $Key -replace '^HKCU:\\', 'HKEY_CURRENT_USER\' -replace '^HKCU:', 'HKEY_CURRENT_USER\' -replace '^HKCU\\', 'HKEY_CURRENT_USER\'
-        }
-        ElseIf ($Key -match '^HKU') {
+        } ElseIf ($Key -match '^HKU') {
             $Key = $Key -replace '^HKU:\\', 'HKEY_USERS\' -replace '^HKU:', 'HKEY_USERS\' -replace '^HKU\\', 'HKEY_USERS\'
-        }
-        ElseIf ($Key -match '^HKCC') {
+        } ElseIf ($Key -match '^HKCC') {
             $Key = $Key -replace '^HKCC:\\', 'HKEY_CURRENT_CONFIG\' -replace '^HKCC:', 'HKEY_CURRENT_CONFIG\' -replace '^HKCC\\', 'HKEY_CURRENT_CONFIG\'
-        }
-        ElseIf ($Key -match '^HKPD') {
+        } ElseIf ($Key -match '^HKPD') {
             $Key = $Key -replace '^HKPD:\\', 'HKEY_PERFORMANCE_DATA\' -replace '^HKPD:', 'HKEY_PERFORMANCE_DATA\' -replace '^HKPD\\', 'HKEY_PERFORMANCE_DATA\'
         }
 
@@ -5408,8 +5227,7 @@ https://psappdeploytoolkit.com
             ## If the SID variable is specified, then convert all HKEY_CURRENT_USER key's to HKEY_USERS\$SID
             If ($key -match '^Registry::HKEY_CURRENT_USER\\') {
                 $key = $key -replace '^Registry::HKEY_CURRENT_USER\\', "Registry::HKEY_USERS\$SID\"
-            }
-            ElseIf (-not $DisableFunctionLogging) {
+            } ElseIf (-not $DisableFunctionLogging) {
                 Write-Log -Message 'SID parameter specified but the registry hive of the key is not HKEY_CURRENT_USER.' -Source ${CmdletName} -Severity 2
             }
         }
@@ -5420,8 +5238,7 @@ https://psappdeploytoolkit.com
                 Write-Log -Message "Return fully qualified registry key path [$key]." -Source ${CmdletName}
             }
             Write-Output -InputObject ($key)
-        }
-        Else {
+        } Else {
             #  If key string is not properly formatted, throw an error
             Throw "Unable to detect target registry hive in string [$key]."
         }
@@ -5504,12 +5321,10 @@ https://psappdeploytoolkit.com
         Try {
             If ($PSBoundParameters.ContainsKey('SID')) {
                 [String]$Key = Convert-RegistryPath -Key $Key -SID $SID
-            }
-            Else {
+            } Else {
                 [String]$Key = Convert-RegistryPath -Key $Key
             }
-        }
-        Catch {
+        } Catch {
             Throw
         }
         [Boolean]$IsRegistryValueExists = $false
@@ -5520,14 +5335,12 @@ https://psappdeploytoolkit.com
                     $IsRegistryValueExists = $true
                 }
             }
-        }
-        Catch {
+        } Catch {
         }
 
         If ($IsRegistryValueExists) {
             Write-Log -Message "Registry key value [$Key] [$Value] does exist." -Source ${CmdletName}
-        }
-        Else {
+        } Else {
             Write-Log -Message "Registry key value [$Key] [$Value] does not exist." -Source ${CmdletName}
         }
         Write-Output -InputObject ($IsRegistryValueExists)
@@ -5650,8 +5463,7 @@ https://psappdeploytoolkit.com
             ## If the SID variable is specified, then convert all HKEY_CURRENT_USER key's to HKEY_USERS\$SID
             If ($PSBoundParameters.ContainsKey('SID')) {
                 [String]$key = Convert-RegistryPath -Key $key -SID $SID
-            }
-            Else {
+            } Else {
                 [String]$key = Convert-RegistryPath -Key $key
             }
 
@@ -5659,12 +5471,10 @@ https://psappdeploytoolkit.com
             If (-not (Test-Path -LiteralPath $key -ErrorAction 'Stop')) {
                 Write-Log -Message "Registry key [$key] does not exist. Return `$null." -Severity 2 -Source ${CmdletName}
                 $regKeyValue = $null
-            }
-            Else {
+            } Else {
                 If ($PSBoundParameters.ContainsKey('Value')) {
                     Write-Log -Message "Getting registry key [$key] value [$value]." -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Getting registry key [$key] and all property values." -Source ${CmdletName}
                 }
 
@@ -5682,8 +5492,7 @@ https://psappdeploytoolkit.com
                             If ($PathProperties -contains $Value) {
                                 $IsRegistryValueExists = $true
                             }
-                        }
-                        Catch {
+                        } Catch {
                         }
                     }
 
@@ -5693,19 +5502,15 @@ https://psappdeploytoolkit.com
                             #Only useful on 'ExpandString' values
                             If ($Value -like '(Default)') {
                                 $regKeyValue = $(Get-Item -LiteralPath $key -ErrorAction 'Stop').GetValue($null, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-                            }
-                            Else {
+                            } Else {
                                 $regKeyValue = $(Get-Item -LiteralPath $key -ErrorAction 'Stop').GetValue($Value, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
                             }
-                        }
-                        ElseIf ($Value -like '(Default)') {
+                        } ElseIf ($Value -like '(Default)') {
                             $regKeyValue = $(Get-Item -LiteralPath $key -ErrorAction 'Stop').GetValue($null)
-                        }
-                        Else {
+                        } Else {
                             $regKeyValue = $regKeyValue | Select-Object -ExpandProperty $Value -ErrorAction 'SilentlyContinue'
                         }
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message "Registry key value [$Key] [$Value] does not exist. Return `$null." -Source ${CmdletName}
                         $regKeyValue = $null
                     }
@@ -5716,8 +5521,7 @@ https://psappdeploytoolkit.com
                         If ($ReturnEmptyKeyIfExists) {
                             Write-Log -Message "No property values found for registry key. Return empty registry key object [$key]." -Source ${CmdletName}
                             $regKeyValue = Get-Item -LiteralPath $key -Force -ErrorAction 'Stop'
-                        }
-                        Else {
+                        } Else {
                             Write-Log -Message "No property values found for registry key. Return `$null." -Source ${CmdletName}
                             $regKeyValue = $null
                         }
@@ -5725,15 +5529,13 @@ https://psappdeploytoolkit.com
                 }
             }
             Write-Output -InputObject ($regKeyValue)
-        }
-        Catch {
+        } Catch {
             If (-not $Value) {
                 Write-Log -Message "Failed to read registry key [$key]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to read registry key [$key]: $($_.Exception.Message)"
                 }
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Failed to read registry key [$key] value [$value]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to read registry key [$key] value [$value]: $($_.Exception.Message)"
@@ -5858,8 +5660,7 @@ https://psappdeploytoolkit.com
             ## If the SID variable is specified, then convert all HKEY_CURRENT_USER key's to HKEY_USERS\$SID
             If ($PSBoundParameters.ContainsKey('SID')) {
                 [String]$key = Convert-RegistryPath -Key $key -SID $SID
-            }
-            Else {
+            } Else {
                 [String]$key = Convert-RegistryPath -Key $key
             }
 
@@ -5878,8 +5679,7 @@ https://psappdeploytoolkit.com
                             Throw "Failed to create registry key [$Key]"
                         }
                     }
-                }
-                Catch {
+                } Catch {
                     Throw
                 }
             }
@@ -5896,22 +5696,19 @@ https://psappdeploytoolkit.com
                     If ($Name -eq '(Default)') {
                         ## Set Default registry key value with the following workaround, because Set-ItemProperty contains a bug and cannot set Default registry key value
                         $null = $(Get-Item -LiteralPath $key -ErrorAction 'Stop').OpenSubKey('', 'ReadWriteSubTree').SetValue($null, $value)
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message "Updating registry key value: [$key] [$name = $value]." -Source ${CmdletName}
                         $null = Set-ItemProperty -LiteralPath $key -Name $name -Value $value -ErrorAction 'Stop'
                     }
                 }
             }
-        }
-        Catch {
+        } Catch {
             If ($Name) {
                 Write-Log -Message "Failed to $RegistryValueWriteAction value [$value] for registry key [$key] [$name]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to $RegistryValueWriteAction value [$value] for registry key [$key] [$name]: $($_.Exception.Message)"
                 }
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Failed to set registry key [$key]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to set registry key [$key]: $($_.Exception.Message)"
@@ -6017,8 +5814,7 @@ https://psappdeploytoolkit.com
             ## If the SID variable is specified, then convert all HKEY_CURRENT_USER key's to HKEY_USERS\$SID
             If ($PSBoundParameters.ContainsKey('SID')) {
                 [String]$Key = Convert-RegistryPath -Key $Key -SID $SID
-            }
-            Else {
+            } Else {
                 [String]$Key = Convert-RegistryPath -Key $Key
             }
 
@@ -6027,50 +5823,41 @@ https://psappdeploytoolkit.com
                     If ($Recurse) {
                         Write-Log -Message "Deleting registry key recursively [$Key]." -Source ${CmdletName}
                         $null = Remove-Item -LiteralPath $Key -Force -Recurse -ErrorAction 'Stop'
-                    }
-                    Else {
+                    } Else {
                         If ($null -eq (Get-ChildItem -LiteralPath $Key -ErrorAction 'Stop')) {
                             ## Check if there are subkeys of $Key, if so, executing Remove-Item will hang. Avoiding this with Get-ChildItem.
                             Write-Log -Message "Deleting registry key [$Key]." -Source ${CmdletName}
                             $null = Remove-Item -LiteralPath $Key -Force -ErrorAction 'Stop'
-                        }
-                        Else {
+                        } Else {
                             Throw "Unable to delete child key(s) of [$Key] without [-Recurse] switch."
                         }
                     }
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Unable to delete registry key [$Key] because it does not exist." -Severity 2 -Source ${CmdletName}
                 }
-            }
-            Else {
+            } Else {
                 If (Test-Path -LiteralPath $Key -ErrorAction 'Stop') {
                     Write-Log -Message "Deleting registry value [$Key] [$Name]." -Source ${CmdletName}
 
                     If ($Name -eq '(Default)') {
                         ## Remove (Default) registry key value with the following workaround because Remove-ItemProperty cannot remove the (Default) registry key value
                         $null = (Get-Item -LiteralPath $Key -ErrorAction 'Stop').OpenSubKey('', 'ReadWriteSubTree').DeleteValue('')
-                    }
-                    Else {
+                    } Else {
                         $null = Remove-ItemProperty -LiteralPath $Key -Name $Name -Force -ErrorAction 'Stop'
                     }
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Unable to delete registry value [$Key] [$Name] because registry key does not exist." -Severity 2 -Source ${CmdletName}
                 }
             }
-        }
-        Catch [System.Management.Automation.PSArgumentException] {
+        } Catch [System.Management.Automation.PSArgumentException] {
             Write-Log -Message "Unable to delete registry value [$Key] [$Name] because it does not exist." -Severity 2 -Source ${CmdletName}
-        }
-        Catch {
+        } Catch {
             If (-not $Name) {
                 Write-Log -Message "Failed to delete registry key [$Key]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to delete registry key [$Key]: $($_.Exception.Message)"
                 }
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Failed to delete registry value [$Key] [$Name]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to delete registry value [$Key] [$Name]: $($_.Exception.Message)"
@@ -6179,12 +5966,10 @@ https://psappdeploytoolkit.com
                         }
 
                         [Boolean]$ManuallyLoadedRegHive = $true
-                    }
-                    Else {
+                    } Else {
                         Throw "Failed to find the registry hive file [$UserRegistryHiveFile] for User [$($UserProfile.NTAccount)] with SID [$($UserProfile.SID)]. Continue..."
                     }
-                }
-                Else {
+                } Else {
                     Write-Log -Message "The user [$($UserProfile.NTAccount)] registry hive is already loaded in path [HKEY_USERS\$($UserProfile.SID)]." -Source ${CmdletName}
                 }
 
@@ -6193,11 +5978,9 @@ https://psappdeploytoolkit.com
                 #  Example: Set-RegistryKey -Key 'HKCU\Software\Microsoft\Office\14.0\Common' -Name 'qmenable' -Value 0 -Type DWord -SID $UserProfile.SID
                 Write-Log -Message 'Executing ScriptBlock to modify HKCU registry settings for all users.' -Source ${CmdletName}
                 & $RegistrySettings
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to modify the registry hive for User [$($UserProfile.NTAccount)] with SID [$($UserProfile.SID)] `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
-            }
-            Finally {
+            } Finally {
                 If ($ManuallyLoadedRegHive) {
                     Try {
                         Write-Log -Message "Unload the User [$($UserProfile.NTAccount)] registry hive in path [HKEY_USERS\$($UserProfile.SID)]." -Source ${CmdletName}
@@ -6215,8 +5998,7 @@ https://psappdeploytoolkit.com
                                 Throw "REG.exe failed with exit code [$($global:LastExitCode)] and result [$HiveLoadResult]."
                             }
                         }
-                    }
-                    Catch {
+                    } Catch {
                         Write-Log -Message "Failed to unload the registry hive for User [$($UserProfile.NTAccount)] with SID [$($UserProfile.SID)]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                     }
                 }
@@ -6350,8 +6132,7 @@ http://msdn.microsoft.com/en-us/library/system.security.principal.wellknownsidty
                 'WellKnownName' {
                     If ($WellKnownToNTAccount) {
                         [String]$ConversionType = 'NTAccount'
-                    }
-                    Else {
+                    } Else {
                         [String]$ConversionType = 'SID'
                     }
                     [String]$msg = "the Well Known SID Name [$WellKnownSIDName] to a $ConversionType"
@@ -6363,8 +6144,7 @@ http://msdn.microsoft.com/en-us/library/system.security.principal.wellknownsidty
                         $ADDomainObj = New-Object -TypeName 'System.DirectoryServices.DirectoryEntry' -ArgumentList ("LDAP://$MachineRootDomain")
                         $DomainSidInBinary = $ADDomainObj.ObjectSid
                         $DomainSid = New-Object -TypeName 'System.Security.Principal.SecurityIdentifier' -ArgumentList ($DomainSidInBinary[0], 0)
-                    }
-                    Catch {
+                    } Catch {
                         Write-Log -Message 'Unable to get Domain SID from Active Directory. Setting Domain SID to $null.' -Severity 2 -Source ${CmdletName}
                         $DomainSid = $null
                     }
@@ -6376,14 +6156,12 @@ http://msdn.microsoft.com/en-us/library/system.security.principal.wellknownsidty
                     If ($WellKnownToNTAccount) {
                         $NTAccount = $NTAccountSID.Translate([Security.Principal.NTAccount])
                         Write-Output -InputObject ($NTAccount)
-                    }
-                    Else {
+                    } Else {
                         Write-Output -InputObject ($NTAccountSID)
                     }
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to convert $msg. It may not be a valid account anymore or there is some other problem. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
     }
@@ -6521,8 +6299,7 @@ https://psappdeploytoolkit.com
             }
 
             Write-Output -InputObject ($UserProfiles)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to create a custom object representing all user profiles on the machine. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
     }
@@ -6603,30 +6380,25 @@ https://psappdeploytoolkit.com
                 $fileVersionInfo = (Get-Command -Name $file -ErrorAction 'Stop').FileVersionInfo
                 If ($ProductVersion) {
                     $fileVersion = $fileVersionInfo.ProductVersion
-                }
-                Else {
+                } Else {
                     $fileVersion = $fileVersionInfo.FileVersion
                 }
 
                 If ($fileVersion) {
                     If ($ProductVersion) {
                         Write-Log -Message "Product version is [$fileVersion]." -Source ${CmdletName}
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message "File version is [$fileVersion]." -Source ${CmdletName}
                     }
 
                     Write-Output -InputObject ($fileVersion)
-                }
-                Else {
+                } Else {
                     Write-Log -Message 'No version information found.' -Source ${CmdletName}
                 }
-            }
-            Else {
+            } Else {
                 Throw "File path [$file] does not exist."
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to get version info. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to get version info: $($_.Exception.Message)"
@@ -6777,8 +6549,7 @@ https://psappdeploytoolkit.com
                 [IO.Directory]::SetCurrentDirectory((Get-Location -PSProvider 'FileSystem').ProviderPath)
                 # Get full path
                 [String]$FullPath = [IO.Path]::GetFullPath($Path)
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Specified path [$Path] is not valid." -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw
@@ -6798,13 +6569,11 @@ https://psappdeploytoolkit.com
                         Return
                     }
                     # Continue without creating a folder because the path is root
-                }
-                ElseIf (-not (Test-Path -LiteralPath $PathDirectory -PathType 'Container' -ErrorAction 'Stop')) {
+                } ElseIf (-not (Test-Path -LiteralPath $PathDirectory -PathType 'Container' -ErrorAction 'Stop')) {
                     Write-Log -Message "Creating shortcut directory [$PathDirectory]." -Source ${CmdletName}
                     $null = New-Item -Path $PathDirectory -ItemType 'Directory' -Force -ErrorAction 'Stop'
                 }
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to create shortcut directory [$PathDirectory]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 Throw
             }
@@ -6825,8 +6594,7 @@ https://psappdeploytoolkit.com
                     $URLFile += "IconFile=$IconLocation"
                 }
                 [IO.File]::WriteAllLines($FullPath, $URLFile, (New-Object -TypeName 'Text.UTF8Encoding' -ArgumentList ($false)))
-            }
-            Else {
+            } Else {
                 $shortcut = $shell.CreateShortcut($FullPath)
                 ## TargetPath
                 $shortcut.TargetPath = $targetPath
@@ -6880,8 +6648,7 @@ https://psappdeploytoolkit.com
                     [IO.FIle]::WriteAllBytes($FullPath, $filebytes)
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to create shortcut [$Path]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to create shortcut [$Path]: $($_.Exception.Message)"
@@ -7053,17 +6820,14 @@ https://psappdeploytoolkit.com
                     $URLFile[$i] = $URLFile[$i].TrimStart()
                     If ($URLFile[$i].StartsWith('URL=') -and $targetPath) {
                         $URLFile[$i] = "URL=$targetPath"
-                    }
-                    ElseIf ($URLFile[$i].StartsWith('IconIndex=') -and ($null -ne $IconIndex)) {
+                    } ElseIf ($URLFile[$i].StartsWith('IconIndex=') -and ($null -ne $IconIndex)) {
                         $URLFile[$i] = "IconIndex=$IconIndex"
-                    }
-                    ElseIf ($URLFile[$i].StartsWith('IconFile=') -and $IconLocation) {
+                    } ElseIf ($URLFile[$i].StartsWith('IconFile=') -and $IconLocation) {
                         $URLFile[$i] = "IconFile=$IconLocation"
                     }
                 }
                 [IO.File]::WriteAllLines($Path, $URLFile, (New-Object -TypeName 'Text.UTF8Encoding' -ArgumentList ($false)))
-            }
-            Else {
+            } Else {
                 $shortcut = $shell.CreateShortcut($Path)
                 ## TargetPath
                 If ($targetPath) {
@@ -7117,13 +6881,11 @@ https://psappdeploytoolkit.com
                     If ($null -ne $IconIndex) {
                         # Create new icon path from new icon path and new icon index
                         $IconLocation = $IconLocation + ",$IconIndex"
-                    }
-                    Else {
+                    } Else {
                         # No new icon index was specified as a parameter. We will keep the old one
                         $IconLocation = $IconLocation + ",$TempIconIndex"
                     }
-                }
-                ElseIf ($null -ne $IconIndex) {
+                } ElseIf ($null -ne $IconIndex) {
                     # New icon index was specified, but not the icon location. Append it to the icon path from the shortcut
                     $IconLocation = $TempIconLocation + ",$IconIndex"
                 }
@@ -7139,16 +6901,14 @@ https://psappdeploytoolkit.com
                     [Byte[]]$filebytes = [IO.FIle]::ReadAllBytes($Path)
                     $filebytes[21] = $filebytes[21] -bor 32
                     [IO.FIle]::WriteAllBytes($Path, $filebytes)
-                }
-                ElseIf ($RunAsAdmin -eq $false) {
+                } ElseIf ($RunAsAdmin -eq $false) {
                     [Byte[]]$filebytes = [IO.FIle]::ReadAllBytes($Path)
                     Write-Log -Message 'Setting shortcut to not run program as administrator.' -Source ${CmdletName}
                     $filebytes[21] = $filebytes[21] -band (-bnot 32)
                     [IO.FIle]::WriteAllBytes($Path, $filebytes)
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to change the shortcut [$Path]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to change the shortcut [$Path]: $($_.Exception.Message)"
@@ -7247,8 +7007,7 @@ https://psappdeploytoolkit.com
                 [IO.Directory]::SetCurrentDirectory((Get-Location -PSProvider 'FileSystem').ProviderPath)
                 # Get full path
                 [String]$FullPath = [IO.Path]::GetFullPath($Path)
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Specified path [$Path] is not valid." -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw
@@ -7263,16 +7022,13 @@ https://psappdeploytoolkit.com
                     $URLFile[$i] = $URLFile[$i].TrimStart()
                     If ($URLFile[$i].StartsWith('URL=')) {
                         $Output.TargetPath = $URLFile[$i].Replace('URL=', '')
-                    }
-                    ElseIf ($URLFile[$i].StartsWith('IconIndex=')) {
+                    } ElseIf ($URLFile[$i].StartsWith('IconIndex=')) {
                         $Output.IconIndex = $URLFile[$i].Replace('IconIndex=', '')
-                    }
-                    ElseIf ($URLFile[$i].StartsWith('IconFile=')) {
+                    } ElseIf ($URLFile[$i].StartsWith('IconFile=')) {
                         $Output.IconLocation = $URLFile[$i].Replace('IconFile=', '')
                     }
                 }
-            }
-            Else {
+            } Else {
                 $shortcut = $shell.CreateShortcut($FullPath)
                 ## TargetPath
                 $Output.TargetPath = $shortcut.TargetPath
@@ -7309,14 +7065,12 @@ https://psappdeploytoolkit.com
                 [Byte[]]$filebytes = [IO.FIle]::ReadAllBytes($FullPath)
                 If ($filebytes[21] -band 32) {
                     $Output.RunAsAdmin = $true
-                }
-                Else {
+                } Else {
                     $Output.RunAsAdmin = $false
                 }
             }
             Write-Output -InputObject ($Output)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to read the shortcut [$Path]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to read the shortcut [$Path]: $($_.Exception.Message)"
@@ -7453,11 +7207,10 @@ https://psappdeploytoolkit.com
 
         If ((![string]::IsNullOrEmpty($tempPath))) {
             $executeAsUserTempPath = $tempPath
-            If (($tempPath -eq $loggedOnUserTempPath) -and ($RunLevel -eq "HighestPrivilege")) {
+            If (($tempPath -eq $loggedOnUserTempPath) -and ($RunLevel -eq 'HighestPrivilege')) {
                 Write-Log -Message "WARNING: Using [${CmdletName}] with a user writable directory using the HighestPrivilege creates a security vulnerability. Please use -RunLevel 'LeastPrivilege' when using a user writable directoy." -Severity 'Warning'
             }
-        }
-        Else {
+        } Else {
             [String]$executeAsUserTempPath = Join-Path -Path $dirAppDeployTemp -ChildPath 'ExecuteAsUser'
         }
     }
@@ -7501,8 +7254,7 @@ https://psappdeploytoolkit.com
         Write-Log -Message "Creating [$executeAsUserTempPath]." -Source ${CmdletName}
         Try {
             $null = New-Item -Path $executeAsUserTempPath -ItemType 'Directory' -ErrorAction 'Stop'
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Unable to create [$executeAsUserTempPath]. Possible attempt to gain elevated rights." -Source ${CmdletName} -Severity 2
         }
 
@@ -7514,8 +7266,7 @@ https://psappdeploytoolkit.com
         If (((Split-Path -Path $Path -Leaf) -like 'PowerShell*') -or ((Split-Path -Path $Path -Leaf) -like 'cmd*')) {
             If ($SecureParameters) {
                 Write-Log -Message "Preparing a VBScript that will start [$Path] (Parameters Hidden) as the logged-on user [$userName] and suppress the console window..." -Source ${CmdletName}
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Preparing a VBScript that will start [$Path $Parameters] as the logged-on user [$userName] and suppress the console window..." -Source ${CmdletName}
             }
 
@@ -7527,8 +7278,7 @@ https://psappdeploytoolkit.com
 
             If ($($Parameters.Substring($QuotesIndex)) -eq '"') {
                 [String]$executeProcessAsUserParametersVBS = 'chr(34) & ' + "`"$($Path)`"" + ' & chr(34) & ' + '" ' + ($Parameters -replace "`r`r`n", ';' -replace "`r`n", ';' -replace '"', "`" & chr(34) & `"" -replace ' & chr\(34\) & "$', '') + ' & chr(34)'
-            }
-            Else {
+            } Else {
                 [String]$executeProcessAsUserParametersVBS = 'chr(34) & ' + "`"$($Path)`"" + ' & chr(34) & ' + '" ' + ($Parameters -replace "`r`r`n", ';' -replace "`r`n", ';' -replace '"', "`" & chr(34) & `"" -replace ' & chr\(34\) & "$', '') + '"'
             }
 
@@ -7544,8 +7294,7 @@ https://psappdeploytoolkit.com
 
             Try {
                 Set-ItemPermission -Path "$executeAsUserTempPath\$schTaskName.vbs" -User $UserName -Permission 'Read'
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to set read permissions on path [$executeAsUserTempPath\$schTaskName.vbs]. The function might not be able to work correctly." -Source ${CmdletName} -Severity 2
             }
         }
@@ -7602,8 +7351,7 @@ https://psappdeploytoolkit.com
             [String]$xmlSchTaskFilePath = "$dirAppDeployTemp\$schTaskName.xml"
             [String]$xmlSchTask | Out-File -FilePath $xmlSchTaskFilePath -Force -ErrorAction 'Stop'
             Set-ItemPermission -Path $xmlSchTaskFilePath -User $UserName -Permission 'Read'
-        }
-        Catch {
+        } Catch {
             [Int32]$executeProcessAsUserExitCode = 60007
             Write-Log -Message "Failed to export the scheduled task XML file [$xmlSchTaskFilePath]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
@@ -7616,12 +7364,10 @@ https://psappdeploytoolkit.com
         If ($Parameters) {
             If ($SecureParameters) {
                 Write-Log -Message "Creating scheduled task to run the process [$Path] (Parameters Hidden) as the logged-on user [$userName]..." -Source ${CmdletName}
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Creating scheduled task to run the process [$Path $Parameters] as the logged-on user [$userName]..." -Source ${CmdletName}
             }
-        }
-        Else {
+        } Else {
             Write-Log -Message "Creating scheduled task to run the process [$Path] as the logged-on user [$userName]..." -Source ${CmdletName}
         }
         [PSObject]$schTaskResult = Execute-Process -Path $exeSchTasks -Parameters "/create /f /tn $schTaskName /xml `"$xmlSchTaskFilePath`"" -WindowStyle 'Hidden' -CreateNoWindow -PassThru -ExitOnProcessFailure $false
@@ -7638,15 +7384,13 @@ https://psappdeploytoolkit.com
         If ($Parameters) {
             If ($SecureParameters) {
                 Write-Log -Message "Triggering execution of scheduled task with command [$Path] (Parameters Hidden) as the logged-on user [$userName]..." -Source ${CmdletName}
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Triggering execution of scheduled task with command [$Path $Parameters] as the logged-on user [$userName]..." -Source ${CmdletName}
             }
-        }
-        Else {
+        } Else {
             Write-Log -Message "Triggering execution of scheduled task with command [$Path] as the logged-on user [$userName]..." -Source ${CmdletName}
         }
-        [PSObject]$schTaskResult = Execute-Process -Path $exeSchTasks -Parameters "/run /i /tn $schTaskName" -WindowStyle 'Hidden' -CreateNoWindow -Passthru -ExitOnProcessFailure $false
+        [PSObject]$schTaskResult = Execute-Process -Path $exeSchTasks -Parameters "/run /i /tn $schTaskName" -WindowStyle 'Hidden' -CreateNoWindow -PassThru -ExitOnProcessFailure $false
         If ($schTaskResult.ExitCode -ne 0) {
             [Int32]$executeProcessAsUserExitCode = $schTaskResult.ExitCode
             Write-Log -Message "Failed to trigger scheduled task [$schTaskName]." -Severity 3 -Source ${CmdletName}
@@ -7676,15 +7420,12 @@ https://psappdeploytoolkit.com
                     }
                     #  Get the exit code from the process launched by the scheduled task
                     [Int32]$executeProcessAsUserExitCode = $Task.LastTaskResult
-                }
-                Catch {
+                } Catch {
                     Write-Log -Message "Failed to retrieve information from Task Scheduler. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
-                }
-                Finally {
+                } Finally {
                     Try {
                         $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($ScheduleService)
-                    }
-                    Catch {
+                    } Catch {
                     }
                 }
             }
@@ -7697,8 +7438,7 @@ https://psappdeploytoolkit.com
                 [Int32]$executeProcessAsUserExitCode = ($exeSchTasksResult = & $exeSchTasks /query /TN $schTaskName /V /FO CSV) | ConvertFrom-Csv | Select-Object -ExpandProperty 'Last Result' -First 1
             }
             Write-Log -Message "Exit code from process launched by scheduled task [$executeProcessAsUserExitCode]." -Source ${CmdletName}
-        }
-        Else {
+        } Else {
             Start-Sleep -Seconds 1
         }
 
@@ -7706,8 +7446,7 @@ https://psappdeploytoolkit.com
         Try {
             Write-Log -Message "Deleting scheduled task [$schTaskName]." -Source ${CmdletName}
             Execute-Process -Path $exeSchTasks -Parameters "/delete /tn $schTaskName /f" -WindowStyle 'Hidden' -CreateNoWindow -ErrorAction 'Stop'
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to delete scheduled task [$schTaskName]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
 
@@ -7785,8 +7524,7 @@ https://psappdeploytoolkit.com
         Try {
             Write-Log -Message 'Refreshing the Desktop and the Windows Explorer environment process block.' -Source ${CmdletName}
             [PSADT.Explorer]::RefreshDesktopAndEnvironmentVariables()
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to refresh the Desktop and the Windows Explorer environment process block. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to refresh the Desktop and the Windows Explorer environment process block: $($_.Exception.Message)"
@@ -7873,8 +7611,7 @@ https://psappdeploytoolkit.com
 
             If ($LoadLoggedOnUserEnvironmentVariables -and $RunAsActiveUser) {
                 [String]$CurrentUserEnvironmentSID = $RunAsActiveUser.SID
-            }
-            Else {
+            } Else {
                 [String]$CurrentUserEnvironmentSID = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
             }
             [String]$MachineEnvironmentVars = 'Registry::HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
@@ -7886,8 +7623,7 @@ https://psappdeploytoolkit.com
             ## Set PATH environment variable separately because it is a combination of the user and machine environment variables
             [String[]]$PathFolders = 'Machine', 'User' | ForEach-Object { (& $GetEnvironmentVar -Key 'PATH' -Scope $_) } | Where-Object { $_ } | ForEach-Object { $_.Trim(';').Split(';').Trim().Trim('"') } | Select-Object -Unique
             $env:PATH = $PathFolders -join ';'
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to refresh the environment variables for this PowerShell session. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to refresh the environment variables for this PowerShell session: $($_.Exception.Message)"
@@ -8003,8 +7739,7 @@ https://psappdeploytoolkit.com
                     }
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to retrieve scheduled tasks. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to retrieve scheduled tasks: $($_.Exception.Message)"
@@ -8156,8 +7891,7 @@ https://psappdeploytoolkit.com
 
         Try {
             $null = New-Item -Path $blockExecutionTempPath -ItemType 'Directory' -ErrorAction 'Stop'
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Unable to create [$blockExecutionTempPath]. Possible attempt to gain elevated rights." -Source ${CmdletName}
         }
 
@@ -8174,8 +7908,7 @@ https://psappdeploytoolkit.com
         Try {
             $Users = ConvertTo-NTAccountOrSID -SID 'S-1-5-32-545'
             Set-ItemPermission -Path $blockExecutionTempPath -User $Users -Permission 'Read' -Inheritance ('ObjectInherit', 'ContainerInherit')
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to set read permissions on path [$blockExecutionTempPath]. The function might not be able to work correctly." -Source ${CmdletName} -Severity 2
         }
 
@@ -8183,16 +7916,14 @@ https://psappdeploytoolkit.com
         Write-Log -Message 'Creating scheduled task to cleanup blocked applications in case the installation is interrupted.' -Source ${CmdletName}
         If (Get-SchedulerTask -ContinueOnError $true | Select-Object -Property 'TaskName' | Where-Object { $_.TaskName -eq "\$schTaskBlockedAppsName" }) {
             Write-Log -Message "Scheduled task [$schTaskBlockedAppsName] already exists." -Source ${CmdletName}
-        }
-        Else {
+        } Else {
             ## Export the scheduled task XML to file
             Try {
                 ## Specify the filename to export the XML to
                 ## XML does not need to be user readable to stays in protected TEMP folder
                 [String]$xmlSchTaskFilePath = "$dirAppDeployTemp\SchTaskUnBlockApps.xml"
                 [String]$xmlUnblockAppsSchTask | Out-File -FilePath $xmlSchTaskFilePath -Force -ErrorAction 'Stop'
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to export the scheduled task XML file [$xmlSchTaskFilePath]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 Return
             }
@@ -8296,8 +8027,7 @@ https://psappdeploytoolkit.com
                 Write-Log -Message "Deleting Scheduled Task [$schTaskBlockedAppsName]." -Source ${CmdletName}
                 Execute-Process -Path $exeSchTasks -Parameters "/Delete /TN $schTaskBlockedAppsName /F"
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Error retrieving/deleting Scheduled Task.`r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
 
@@ -8515,8 +8245,7 @@ https://psappdeploytoolkit.com
             Write-Log -Message "Converting the date [$DateTime] to a universal sortable date time pattern based on the current culture [$($culture.Name)]." -Source ${CmdletName}
             [String]$universalDateTime = (Get-Date -Date $DateTime -Format ($culture).DateTimeFormat.UniversalSortableDateTimePattern -ErrorAction 'Stop').ToString()
             Write-Output -InputObject ($universalDateTime)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "The specified date/time [$DateTime] is not in a format recognized by the current culture [$($culture.Name)]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "The specified date/time [$DateTime] is not in a format recognized by the current culture: $($_.Exception.Message)"
@@ -8599,12 +8328,10 @@ https://psappdeploytoolkit.com
                         If ($processObject.ProcessDescription) {
                             #  The description of the process provided as a Parameter to the function, e.g. -ProcessName "winword=Microsoft Office Word".
                             Add-Member -InputObject $_ -MemberType 'NoteProperty' -Name 'ProcessDescription' -Value $processObject.ProcessDescription -Force -PassThru -ErrorAction 'SilentlyContinue'
-                        }
-                        ElseIf ($_.Description) {
+                        } ElseIf ($_.Description) {
                             #  If the process already has a description field specified, then use it
                             Add-Member -InputObject $_ -MemberType 'NoteProperty' -Name 'ProcessDescription' -Value $_.Description -Force -PassThru -ErrorAction 'SilentlyContinue'
-                        }
-                        Else {
+                        } Else {
                             #  Fall back on the process name if no description is provided by the process or as a parameter to the function
                             Add-Member -InputObject $_ -MemberType 'NoteProperty' -Name 'ProcessDescription' -Value $_.ProcessName -Force -PassThru -ErrorAction 'SilentlyContinue'
                         }
@@ -8623,14 +8350,12 @@ https://psappdeploytoolkit.com
                 If ($runningProcesses) {
                     [String]$runningProcessList = ($runningProcesses.ProcessName | Select-Object -Unique) -join ','
                     Write-Log -Message "The following processes are running: [$runningProcessList]." -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     Write-Log -Message 'Specified applications are not running.' -Source ${CmdletName}
                 }
             }
             Write-Output -InputObject ($runningProcesses)
-        }
-        Else {
+        } Else {
             Write-Output -InputObject ($null)
         }
     }
@@ -8902,15 +8627,12 @@ https://psappdeploytoolkit.com
                     #  Determine the size of the Files folder
                     $fso = New-Object -ComObject 'Scripting.FileSystemObject' -ErrorAction 'Stop'
                     $RequiredDiskSpace = [Math]::Round((($fso.GetFolder($scriptParentPath).Size) / 1MB))
-                }
-                Catch {
+                } Catch {
                     Write-Log -Message "Failed to calculate disk space requirement from source files. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
-                }
-                Finally {
+                } Finally {
                     Try {
                         $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($fso)
-                    }
-                    Catch {
+                    } Catch {
                     }
                 }
             }
@@ -8920,8 +8642,7 @@ https://psappdeploytoolkit.com
                     Show-InstallationPrompt -Message ($configDiskSpaceMessage -f $installTitle, $RequiredDiskSpace, ($freeDiskSpace)) -ButtonRightText 'OK' -Icon 'Error'
                 }
                 Exit-Script -ExitCode $configInstallationUIExitCode
-            }
-            Else {
+            } Else {
                 Write-Log -Message 'Successfully passed minimum disk space requirement check.' -Source ${CmdletName}
             }
         }
@@ -8937,8 +8658,7 @@ https://psappdeploytoolkit.com
                         ProcessName        = $ProcessSplit[0]
                         ProcessDescription = $ProcessSplit[1]
                     }
-                }
-                Else {
+                } Else {
                     [String]$ProcessInfo = $process
                     $processObjects += New-Object -TypeName 'PSObject' -Property @{
                         ProcessName        = $process
@@ -8971,8 +8691,7 @@ https://psappdeploytoolkit.com
                 If ($deferHistoryTimes -ge 0) {
                     Write-Log -Message "Defer history shows [$($deferHistory.DeferTimesRemaining)] deferrals remaining." -Source ${CmdletName}
                     $DeferTimes = $deferHistory.DeferTimesRemaining - 1
-                }
-                Else {
+                } Else {
                     $DeferTimes = $DeferTimes - 1
                 }
                 Write-Log -Message "The user has [$deferTimes] deferrals remaining." -Source ${CmdletName}
@@ -8980,8 +8699,7 @@ https://psappdeploytoolkit.com
                     Write-Log -Message 'Deferral has expired.' -Source ${CmdletName}
                     $AllowDefer = $false
                 }
-            }
-            Else {
+            } Else {
                 If (Test-Path -LiteralPath 'variable:deferTimes') {
                     Remove-Variable -Name 'deferTimes'
                 }
@@ -8991,8 +8709,7 @@ https://psappdeploytoolkit.com
                 If ($deferHistoryDeadline) {
                     Write-Log -Message "Defer history shows a deadline date of [$deferHistoryDeadline]." -Source ${CmdletName}
                     [String]$deferDeadlineUniversal = Get-UniversalDate -DateTime $deferHistoryDeadline
-                }
-                Else {
+                } Else {
                     [String]$deferDeadlineUniversal = Get-UniversalDate -DateTime (Get-Date -Date ((Get-Date).AddDays($deferDays)) -Format ($culture).DateTimeFormat.UniversalDateTimePattern).ToString()
                 }
                 Write-Log -Message "The user has until [$deferDeadlineUniversal] before deferral expires." -Source ${CmdletName}
@@ -9005,8 +8722,7 @@ https://psappdeploytoolkit.com
                 #  Validate Date
                 Try {
                     [String]$deferDeadlineUniversal = Get-UniversalDate -DateTime $deferDeadline -ErrorAction 'Stop'
-                }
-                Catch {
+                } Catch {
                     Write-Log -Message "Date is not in the correct format for the current culture. Type the date in the current locale format, such as 20/08/2014 (Europe) or 08/20/2014 (United States). If the script is intended for multiple cultures, specify the date in the universal sortable date/time format, e.g. '2013-08-22 11:51:52Z'. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                     Throw "Date is not in the correct format for the current culture. Type the date in the current locale format, such as 20/08/2014 (Europe) or 08/20/2014 (United States). If the script is intended for multiple cultures, specify the date in the universal sortable date/time format, e.g. '2013-08-22 11:51:52Z': $($_.Exception.Message)"
                 }
@@ -9028,8 +8744,7 @@ https://psappdeploytoolkit.com
                 $closeAppsCountdown = $forceCloseAppsCountdown
                 #  Change this variable to a boolean now to switch the countdown on even with deferral
                 [Boolean]$forceCloseAppsCountdown = $true
-            }
-            ElseIf ($forceCountdown -gt 0) {
+            } ElseIf ($forceCountdown -gt 0) {
                 #  Keep the same variable for countdown to simplify the code:
                 $closeAppsCountdown = $forceCountdown
                 #  Change this variable to a boolean now to switch the countdown on
@@ -9092,8 +8807,7 @@ https://psappdeploytoolkit.com
                                     [Boolean]$IsCloseWindowCallSuccess = $runningProcess.CloseMainWindow()
                                     If (-not $IsCloseWindowCallSuccess) {
                                         Write-Log -Message "Failed to call the CloseMainWindow() method on process [$($runningProcess.ProcessName)] with window title [$($OpenWindow.WindowTitle)] because the main window may be disabled due to a modal dialog being shown." -Severity 3 -Source ${CmdletName}
-                                    }
-                                    Else {
+                                    } Else {
                                         $PromptToSaveStopWatch.Start()
                                         Do {
                                             [Boolean]$IsWindowOpen = [Boolean](Get-WindowTitle -GetAllWindowTitles -DisableFunctionLogging | Where-Object { $_.WindowHandle -eq $OpenWindow.WindowHandle })
@@ -9105,22 +8819,18 @@ https://psappdeploytoolkit.com
                                         $PromptToSaveStopWatch.Reset()
                                         If ($IsWindowOpen) {
                                             Write-Log -Message "Exceeded the [$configInstallationPromptToSave] seconds timeout value for the user to save work associated with process [$($runningProcess.ProcessName)] with window title [$($OpenWindow.WindowTitle)]." -Severity 2 -Source ${CmdletName}
-                                        }
-                                        Else {
+                                        } Else {
                                             Write-Log -Message "Window [$($OpenWindow.WindowTitle)] for process [$($runningProcess.ProcessName)] was successfully closed." -Source ${CmdletName}
                                         }
                                     }
-                                }
-                                Catch {
+                                } Catch {
                                     Write-Log -Message "Failed to close window [$($OpenWindow.WindowTitle)] for process [$($runningProcess.ProcessName)]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                                     Continue
-                                }
-                                Finally {
+                                } Finally {
                                     $runningProcess.Refresh()
                                 }
                             }
-                        }
-                        Else {
+                        } Else {
                             Write-Log -Message "Stopping process $($runningProcess.ProcessName)..." -Source ${CmdletName}
                             Stop-Process -Name $runningProcess.ProcessName -Force -ErrorAction 'SilentlyContinue'
                         }
@@ -9138,15 +8848,14 @@ https://psappdeploytoolkit.com
                     $BlockExecution = $false
 
                     If (($deferTimes -ge 0) -or ($deferDeadlineUniversal)) {
-                        Set-DeferHistory -DeferTimesRemaining $DeferTimes -DeferDeadline $deferDeadlineUniversal
+                        Set-DeferHistory -deferTimesRemaining $DeferTimes -deferDeadline $deferDeadlineUniversal
                     }
                     ## Dispose the welcome prompt timer here because if we dispose it within the Show-WelcomePrompt function we risk resetting the timer and missing the specified timeout period
                     If ($script:welcomeTimer) {
                         Try {
                             $script:welcomeTimer.Dispose()
                             $script:welcomeTimer = $null
-                        }
-                        Catch {
+                        } Catch {
                         }
                     }
 
@@ -9160,7 +8869,7 @@ https://psappdeploytoolkit.com
                     Write-Log -Message 'Installation deferred by the user.' -Source ${CmdletName}
                     $BlockExecution = $false
 
-                    Set-DeferHistory -DeferTimesRemaining $DeferTimes -DeferDeadline $deferDeadlineUniversal
+                    Set-DeferHistory -deferTimesRemaining $DeferTimes -deferDeadline $deferDeadlineUniversal
 
                     #  Restore minimized windows
                     $null = $shellApp.UndoMinimizeAll()
@@ -9205,8 +8914,7 @@ https://psappdeploytoolkit.com
                                     Stop-Process -Name 'NSD' -Force -ErrorAction 'SilentlyContinue'
                                 }
                             }
-                        }
-                        Catch {
+                        } Catch {
                             Write-Log -Message "Failed to launch [$notesNSDExecutable]. `r`n$(Resolve-Error)" -Source ${CmdletName}
                         }
 
@@ -9397,8 +9105,7 @@ https://psappdeploytoolkit.com
                 Write-Log -Message "Close applications countdown has [$closeAppsCountdown] seconds remaining." -Source ${CmdletName}
                 $showCountdown = $true
             }
-        }
-        Else {
+        } Else {
             If ($persistPrompt) {
                 $persistWindow = $true
             }
@@ -9453,8 +9160,7 @@ https://psappdeploytoolkit.com
                 $timerRunningProcesses.remove_Tick($timerRunningProcesses_Tick)
                 $formWelcome.remove_Load($Welcome_Form_StateCorrection_Load)
                 $formWelcome.remove_FormClosed($Welcome_Form_Cleanup_FormClosed)
-            }
-            Catch {
+            } Catch {
             }
         }
 
@@ -9469,8 +9175,7 @@ https://psappdeploytoolkit.com
                         [PSADT.UiAutomation]::DestroyMenu($menuHandle)
                     }
                 }
-            }
-            Catch {
+            } Catch {
                 # Not a terminating error if we can't disable the button. Just disable the Control Box instead
                 Write-Log 'Failed to disable the Close button. Disabling the Control Box instead.' -Severity 2 -Source ${CmdletName}
                 $formWelcome.ControlBox = $false
@@ -9513,24 +9218,20 @@ https://psappdeploytoolkit.com
                     If ($forceCountdown -eq $true) {
                         Write-Log -Message 'Countdown timer has elapsed. Force continue.' -Source ${CmdletName}
                         $buttonContinue.PerformClick()
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message 'Close application(s) countdown timer has elapsed. Force closing application(s).' -Source ${CmdletName}
                         If ($buttonCloseApps.CanFocus) {
                             $buttonCloseApps.PerformClick()
-                        }
-                        Else {
+                        } Else {
                             $buttonContinue.PerformClick()
                         }
                     }
-                }
-                Else {
+                } Else {
                     #  Update the form
                     $labelCountdown.Text = [String]::Format('{0}:{1:d2}:{2:d2}', $remainingTime.Days * 24 + $remainingTime.Hours, $remainingTime.Minutes, $remainingTime.Seconds)
                 }
             }
-        }
-        Else {
+        } Else {
             $script:welcomeTimer.Interval = ($configInstallationUITimeout * 1000)
             [ScriptBlock]$welcomeTimer_Tick = { $buttonAbort.PerformClick() }
         }
@@ -9584,8 +9285,7 @@ https://psappdeploytoolkit.com
                             $formWelcome.Dispose()
                         }
                     }
-                }
-                Catch {
+                } Catch {
                 }
             }
             $timerRunningProcesses.add_Tick($timerRunningProcesses_Tick)
@@ -9741,8 +9441,7 @@ https://psappdeploytoolkit.com
                     $labelCountdownMessage.Text = ($configWelcomePromptCountdownMessage -f $configDeploymentTypeInstall); Break
                 }
             }
-        }
-        Else {
+        } Else {
             $labelCountdownMessage.Text = $configClosePromptCountdownMessage
         }
         $labelCountdownMessage.TextAlign = 'MiddleCenter'
@@ -9818,8 +9517,7 @@ https://psappdeploytoolkit.com
         $buttonDefer.DataBindings.DefaultDataSourceUpdateMode = 0
         If (-not $showCloseApps) {
             $buttonDefer.Location = New-Object -TypeName 'System.Drawing.Point' -ArgumentList (14, 4)
-        }
-        Else {
+        } Else {
             $buttonDefer.Location = New-Object -TypeName 'System.Drawing.Point' -ArgumentList (160, 4)
         }
         $buttonDefer.Name = 'buttonDefer'
@@ -10063,8 +9761,7 @@ https://psappdeploytoolkit.com
             If ($NoSilentRestart -eq $false) {
                 Write-Log -Message "Triggering restart silently, because the deploy mode is set to [$deployMode] and [NoSilentRestart] is disabled. Timeout is set to [$SilentCountdownSeconds] seconds." -Source ${CmdletName}
                 Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList "-ExecutionPolicy Bypass -NoProfile -NoLogo -WindowStyle Hidden -Command `"& { Start-Sleep -Seconds $SilentCountdownSeconds; Restart-Computer -Force; }`"" -WindowStyle 'Hidden' -ErrorAction 'SilentlyContinue'
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Skipping restart, because the deploy mode is set to [$deployMode] and [NoSilentRestart] is enabled." -Source ${CmdletName}
             }
             Return
@@ -10082,8 +9779,7 @@ https://psappdeploytoolkit.com
         If ($deployAppScriptFriendlyName) {
             If ($NoCountdown) {
                 Write-Log -Message "Invoking ${CmdletName} asynchronously with no countdown..." -Source ${CmdletName}
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Invoking ${CmdletName} asynchronously with a [$countDownSeconds] second countdown..." -Source ${CmdletName}
             }
             ## Remove Silent reboot parameters from the list that is being forwarded to the main script for asynchronous function execution. This is only for Interactive mode so we dont need silent mode reboot parameters.
@@ -10127,8 +9823,7 @@ https://psappdeploytoolkit.com
                         [PSADT.UiAutomation]::DestroyMenu($menuHandle)
                     }
                 }
-            }
-            Catch {
+            } Catch {
                 # Not a terminating error if we can't disable the button. Just disable the Control Box instead
                 Write-Log 'Failed to disable the Close button. Disabling the Control Box instead.' -Severity 2 -Source ${CmdletName}
                 $formRestart.ControlBox = $false
@@ -10194,8 +9889,7 @@ https://psappdeploytoolkit.com
             ## If the countdown is complete, restart the machine
             If ($countdownTime -le $currentTime) {
                 $buttonRestartNow.PerformClick()
-            }
-            Else {
+            } Else {
                 ## Update the form
                 $labelCountdown.Text = [String]::Format('{0}:{1:d2}:{2:d2}', $remainingTime.Days * 24 + $remainingTime.Hours, $remainingTime.Minutes, $remainingTime.Seconds)
                 If ($remainingTime.TotalSeconds -le $countdownNoHideSeconds) {
@@ -10222,8 +9916,7 @@ https://psappdeploytoolkit.com
                 $timerCountdown.remove_Tick($timerCountdown_Tick)
                 $restartTimerPersist.remove_Tick($restartTimerPersist_Tick)
                 $formRestart.remove_FormClosed($Restart_Form_Cleanup_FormClosed)
-            }
-            Catch {
+            } Catch {
             }
         }
 
@@ -10397,8 +10090,7 @@ https://psappdeploytoolkit.com
 
         If ($NoCountdown) {
             Write-Log -Message 'Displaying restart prompt with no countdown.' -Source ${CmdletName}
-        }
-        Else {
+        } Else {
             Write-Log -Message "Displaying restart prompt with a [$countDownSeconds] second countdown." -Source ${CmdletName}
         }
 
@@ -10506,8 +10198,7 @@ https://psappdeploytoolkit.com
         If ($script:notifyIcon) {
             Try {
                 $script:notifyIcon.Dispose()
-            }
-            Catch {
+            } Catch {
             }
         }
 
@@ -10558,8 +10249,7 @@ https://psappdeploytoolkit.com
                 ## Invoke a separate PowerShell process passing the script block as a command and associated parameters to display the balloon tip notification asynchronously
                 Try {
                     Execute-Process -Path "$PSHOME\powershell.exe" -Parameters "-ExecutionPolicy Bypass -NoProfile -NoLogo -WindowStyle Hidden -Command & {$notifyIconScriptBlock} `'$BalloonTipText`' `'$BalloonTipTitle`' `'$BalloonTipIcon`' `'$BalloonTipTime`' `'$AppDeployLogoIcon`'" -NoWait -WindowStyle 'Hidden' -CreateNoWindow
-                }
-                Catch {
+                } Catch {
                 }
             }
             ## Otherwise create the balloontip icon synchronously
@@ -10589,7 +10279,7 @@ https://psappdeploytoolkit.com
             $toastAppID = $appDeployToolkitName
             $toastAppDisplayName = $configToastAppName
 
-            [scriptblock]$toastScriptBlock  = {
+            [scriptblock]$toastScriptBlock = {
                 Param(
                     [Parameter(Mandatory = $true, Position = 0)]
                     [ValidateNotNullOrEmpty()]
@@ -10656,16 +10346,14 @@ https://psappdeploytoolkit.com
             If ($ProcessNTAccount -eq $runAsActiveUser.NTAccount) {
                 Write-Log -Message "Displaying toast notification with message [$BalloonTipText]." -Source ${CmdletName}
                 Invoke-Command -ScriptBlock $toastScriptBlock -ArgumentList $BalloonTipText, $BalloonTipTitle, $AppDeployLogoImage, $toastAppID, $toastAppDisplayName
-            }
-            Else {
+            } Else {
                 ## Invoke a separate PowerShell process as the current user passing the script block as a command and associated parameters to display the toast notification in the user context
                 Try {
                     Write-Log -Message "Displaying toast notification with message [$BalloonTipText] using Execute-ProcessAsUser." -Source ${CmdletName}
                     $executeToastAsUserScript = "$loggedOnUserTempPath" + "$($appDeployToolkitName)-ToastNotification.ps1"
                     Set-Content -Path $executeToastAsUserScript -Value $toastScriptBlock -Force
                     Execute-ProcessAsUser -Path "$PSHOME\powershell.exe" -Parameters "-ExecutionPolicy Bypass -NoProfile -NoLogo -WindowStyle Hidden -Command & { & `"`'$executeToastAsUserScript`' `'$BalloonTipText`' `'$BalloonTipTitle`' `'$AppDeployLogoImage`' `'$toastAppID`' `'$toastAppDisplayName`'`"; Exit `$LastExitCode }" -TempPath $loggedOnUserTempPath -Wait -RunLevel 'LeastPrivilege'
-                }
-                Catch {
+                } Catch {
                 }
             }
         }
@@ -10768,8 +10456,7 @@ https://psappdeploytoolkit.com
         If ($StatusMessage -eq $configProgressMessageInstall) {
             If ($deploymentType -eq 'Uninstall') {
                 $StatusMessage = $configProgressMessageUninstall
-            }
-            ElseIf ($deploymentType -eq 'Repair') {
+            } ElseIf ($deploymentType -eq 'Repair') {
                 $StatusMessage = $configProgressMessageRepair
             }
         }
@@ -10879,12 +10566,10 @@ https://psappdeploytoolkit.com
                             If ($windowLocation -eq 'BottomRight') {
                                 $script:ProgressSyncHash.Window.Left = [Double]($screenCenterWidth)
                                 $script:ProgressSyncHash.Window.Top = [Double]($screenCenterHeight - 100) #-100 Needed to not overlap system tray Toasts
-                            }
-                            ElseIf ($windowLocation -eq 'TopCenter') {
+                            } ElseIf ($windowLocation -eq 'TopCenter') {
                                 $script:ProgressSyncHash.Window.Left = [Double]($screenCenterWidth / 2)
                                 $script:ProgressSyncHash.Window.Top = [Double]($screenCenterHeight / 6)
-                            }
-                            Else {
+                            } Else {
                                 #  Center the progress window by calculating the center of the workable screen based on the width of the screen minus half the width of the progress bar
                                 $script:ProgressSyncHash.Window.Left = [Double]($screenCenterWidth / 2)
                                 $script:ProgressSyncHash.Window.Top = [Double]($screenCenterHeight / 2)
@@ -10899,8 +10584,7 @@ https://psappdeploytoolkit.com
                                         [PSADT.UiAutomation]::DestroyMenu($menuHandle)
                                     }
                                 }
-                            }
-                            Catch {
+                            } Catch {
                                 # Not a terminating error if we can't disable the close button
                                 Write-Log 'Failed to disable the Close button.' -Severity 2 -Source ${CmdletName}
                             }
@@ -10941,12 +10625,10 @@ https://psappdeploytoolkit.com
                             #  Put the window in the corner
                             $script:ProgressSyncHash.Window.Left = ($screenWidth - $script:ProgressSyncHash.Window.ActualWidth)
                             $script:ProgressSyncHash.Window.Top = ($screenHeight - $script:ProgressSyncHash.Window.ActualHeight - 100) #-100 Needed to not overlap system tray Toasts
-                        }
-                        ElseIf ($windowLocation -eq 'TopCenter') {
+                        } ElseIf ($windowLocation -eq 'TopCenter') {
                             $script:ProgressSyncHash.Window.Left = [Double](($screenWidth - $script:ProgressSyncHash.Window.ActualWidth) / 2)
                             $script:ProgressSyncHash.Window.Top = [Double](($screenHeight - $script:ProgressSyncHash.Window.ActualHeight) / 6)
-                        }
-                        Else {
+                        } Else {
                             #  Center the progress window by calculating the center of the workable screen based on the width of the screen minus half the width of the progress bar
                             $script:ProgressSyncHash.Window.Left = [Double](($screenWidth - $script:ProgressSyncHash.Window.ActualWidth) / 2)
                             $script:ProgressSyncHash.Window.Top = [Double](($screenHeight - $script:ProgressSyncHash.Window.ActualHeight) / 2)
@@ -10954,8 +10636,7 @@ https://psappdeploytoolkit.com
                     }, $null, $null)
 
                 Write-Log -Message "Updated the progress message: [$statusMessage]." -Source ${CmdletName}
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Unable to update the progress message. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
             }
         }
@@ -11044,8 +10725,7 @@ https://psappdeploytoolkit.com
             Write-Log -Message 'The thread for the installation progress dialog is suspended. Resuming the thread.' -Source ${CmdletName}
             Try {
                 $script:ProgressSyncHash.Window.Dispatcher.Thread.Resume()
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message 'Failed to resume the thread for the installation progress dialog.' -Source ${CmdletName} -Severity 2
             }
         }
@@ -11079,8 +10759,7 @@ https://psappdeploytoolkit.com
                 Write-Log -Message "Closing the installation progress dialog`'s runspace." -Source ${CmdletName}
                 $script:ProgressRunspace.Close()
             }
-        }
-        Else {
+        } Else {
             Write-Log -Message 'The runspace for the installation progress dialog is already closed.' -Source ${CmdletName} -Severity 2
         }
 
@@ -11200,13 +10879,11 @@ https://psappdeploytoolkit.com
 
                 If ($null -eq $itemVerb) {
                     Write-Log -Message "Performing action [$Verb] is not programmatically supported for this file [$FilePath]." -Severity 2 -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Performing action [$Verb] on [$FilePath]." -Source ${CmdletName}
                     $itemVerb.DoIt()
                 }
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to perform action [$Verb] on [$FilePath]. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
             }
         }
@@ -11220,8 +10897,7 @@ https://psappdeploytoolkit.com
                 'PinToTaskbar'       = 5386
                 'UnpinFromTaskbar'   = 5387
             }
-        }
-        Else {
+        } Else {
             [Hashtable]$Verbs = @{
                 'PinToStartMenu'     = 5381
                 'UnpinFromStartMenu' = 5382
@@ -11244,11 +10920,10 @@ https://psappdeploytoolkit.com
             }
 
             If ($Action.Contains('StartMenu')) {
-                If ([Int32]$envOSVersionMajor -ge 10)   {
+                If ([Int32]$envOSVersionMajor -ge 10) {
                     If ((Get-Item -Path $FilePath).Extension -ne '.lnk') {
                         Throw 'Only shortcut files (.lnk) are supported on Windows 10 and higher.'
-                    }
-                    ElseIf (-not ($FilePath.StartsWith($envUserStartMenu, 'OrdinalIgnoreCase') -or $FilePath.StartsWith($envCommonStartMenu, 'OrdinalIgnoreCase'))) {
+                    } ElseIf (-not ($FilePath.StartsWith($envUserStartMenu, 'OrdinalIgnoreCase') -or $FilePath.StartsWith($envCommonStartMenu, 'OrdinalIgnoreCase'))) {
                         Throw "Only shortcut files (.lnk) in [$envUserStartMenu] and [$envCommonStartMenu] are supported on Windows 10 and higher."
                     }
                 }
@@ -11259,8 +10934,7 @@ https://psappdeploytoolkit.com
                 }
 
                 Invoke-Verb -FilePath $FilePath -Verb $PinVerbAction
-            }
-            ElseIf ($Action.Contains('Taskbar')) {
+            } ElseIf ($Action.Contains('Taskbar')) {
                 If ([Int32]$envOSVersionMajor -ge 10) {
                     $FileNameWithoutExtension = [System.IO.Path]::GetFileNameWithoutExtension($FilePath)
                     $PinExists = Test-Path -Path "$envAppData\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\$($FileNameWithoutExtension).lnk"
@@ -11270,8 +10944,7 @@ https://psappdeploytoolkit.com
                             Write-Log -Message "Pin [$FileNameWithoutExtension] already exists." -Source ${CmdletName}
                             Return
                         }
-                    }
-                    ElseIf (($Action -eq 'UnpinFromTaskbar') -and ($PinExists -eq $false)) {
+                    } ElseIf (($Action -eq 'UnpinFromTaskbar') -and ($PinExists -eq $false)) {
                         Write-Log -Message "Pin [$FileNameWithoutExtension] does not exist." -Source ${CmdletName}
                         Return
                     }
@@ -11291,8 +10964,7 @@ https://psappdeploytoolkit.com
                     If ($shellKey.SubKeyCount -eq 0 -and $shellKey.ValueCount -eq 0) {
                         $classesStarKey.DeleteSubKey('shell')
                     }
-                }
-                Else {
+                } Else {
                     [String]$PinVerbAction = Get-PinVerb -VerbId ($Verbs.$Action)
                     If (-not $PinVerbAction) {
                         Throw "Failed to get a localized pin verb for action [$Action]. Action is not supported on this operating system."
@@ -11301,24 +10973,20 @@ https://psappdeploytoolkit.com
                     Invoke-Verb -FilePath $FilePath -Verb $PinVerbAction
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to execute action [$Action]. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
-        }
-        Finally {
+        } Finally {
             Try {
                 If ($shellKey) {
                     $shellKey.Close()
                 }
-            }
-            Catch {
+            } Catch {
             }
             Try {
                 If ($classesStarKey) {
                     $classesStarKey.Close()
                 }
-            }
-            Catch {
+            } Catch {
             }
         }
     }
@@ -11411,8 +11079,7 @@ https://psappdeploytoolkit.com
             Write-Log -Message "INI Key Value: [Section = $Section] [Key = $Key] [Value = $IniValue]." -Source ${CmdletName}
 
             Write-Output -InputObject ($IniValue)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to read INI file key value. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to read INI file key value: $($_.Exception.Message)"
@@ -11513,8 +11180,7 @@ https://psappdeploytoolkit.com
             }
 
             [PSADT.IniFile]::SetIniValue($Section, $Key, ([Text.StringBuilder]$Value), $FilePath)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to write INI file key value. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to write INI file key value: $($_.Exception.Message)"
@@ -11634,12 +11300,10 @@ This is an internal script function and should typically not be called directly.
                 If ($PassThru) {
                     #  Get the file object, attach a property indicating the type, and write to pipeline
                     Get-Item -LiteralPath $Path.FullName -Force | Add-Member -MemberType 'NoteProperty' -Name 'BinaryType' -Value $PEArchitecture -Force -PassThru | Write-Output
-                }
-                Else {
+                } Else {
                     Write-Output -InputObject ($PEArchitecture)
                 }
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to get the PE file architecture. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "Failed to get the PE file architecture: $($_.Exception.Message)"
@@ -11775,20 +11439,16 @@ https://psappdeploytoolkit.com
                 If ($DLLFileBitness -eq '64BIT') {
                     If ($Is64BitProcess) {
                         [String]$RegSvr32Path = "$envWinDir\System32\regsvr32.exe"
-                    }
-                    Else {
+                    } Else {
                         [String]$RegSvr32Path = "$envWinDir\Sysnative\regsvr32.exe"
                     }
-                }
-                ElseIf ($DLLFileBitness -eq '32BIT') {
+                } ElseIf ($DLLFileBitness -eq '32BIT') {
                     [String]$RegSvr32Path = "$envWinDir\SysWOW64\regsvr32.exe"
                 }
-            }
-            Else {
+            } Else {
                 If ($DLLFileBitness -eq '64BIT') {
                     Throw "File [$filePath] cannot be $($DLLAction.ToLower()) because it is a 64-bit file on a 32-bit operating system."
-                }
-                ElseIf ($DLLFileBitness -eq '32BIT') {
+                } ElseIf ($DLLFileBitness -eq '32BIT') {
                     [String]$RegSvr32Path = "$envWinDir\System32\regsvr32.exe"
                 }
             }
@@ -11798,13 +11458,11 @@ https://psappdeploytoolkit.com
             If ($ExecuteResult.ExitCode -ne 0) {
                 If ($ExecuteResult.ExitCode -eq 60002) {
                     Throw "Execute-Process function failed with exit code [$($ExecuteResult.ExitCode)]."
-                }
-                Else {
+                } Else {
                     Throw "regsvr32.exe failed with exit code [$($ExecuteResult.ExitCode)]."
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to $($DLLAction.ToLower()) DLL file. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to $($DLLAction.ToLower()) DLL file: $($_.Exception.Message)"
@@ -11903,8 +11561,7 @@ https://psappdeploytoolkit.com
         If ($PSCmdlet.ParameterSetName -eq 'Named') {
             ## Invoke method by using parameter names
             Write-Output -InputObject ($InputObject.GetType().InvokeMember($MethodName, [Reflection.BindingFlags]::InvokeMethod, $null, $InputObject, ([Object[]]($Parameter.Values)), $null, $null, ([String[]]($Parameter.Keys))))
-        }
-        Else {
+        } Else {
             ## Invoke method without using parameter names
             Write-Output -InputObject ($InputObject.GetType().InvokeMember($MethodName, [Reflection.BindingFlags]::InvokeMethod, $null, $InputObject, $ArgumentList, $null, $null, $null))
         }
@@ -12077,24 +11734,21 @@ https://psappdeploytoolkit.com
         [ValidateNotNullOrEmpty()]
         [String]$Table = $(If ([IO.Path]::GetExtension($Path) -eq '.msi') {
                 'Property'
-            }
-            Else {
+            } Else {
                 'MsiPatchMetadata'
             }),
         [Parameter(Mandatory = $false, ParameterSetName = 'TableInfo')]
         [ValidateNotNullorEmpty()]
         [Int32]$TablePropertyNameColumnNum = $(If ([IO.Path]::GetExtension($Path) -eq '.msi') {
                 1
-            }
-            Else {
+            } Else {
                 2
             }),
         [Parameter(Mandatory = $false, ParameterSetName = 'TableInfo')]
         [ValidateNotNullorEmpty()]
         [Int32]$TablePropertyValueColumnNum = $(If ([IO.Path]::GetExtension($Path) -eq '.msi') {
                 2
-            }
-            Else {
+            } Else {
                 3
             }),
         [Parameter(Mandatory = $true, ParameterSetName = 'SummaryInfo')]
@@ -12115,8 +11769,7 @@ https://psappdeploytoolkit.com
         Try {
             If ($PSCmdlet.ParameterSetName -eq 'TableInfo') {
                 Write-Log -Message "Reading data from Windows Installer database file [$Path] in table [$Table]." -Source ${CmdletName}
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Reading the Summary Information from the Windows Installer database file [$Path]." -Source ${CmdletName}
             }
 
@@ -12162,8 +11815,7 @@ https://psappdeploytoolkit.com
                     [__ComObject]$Record = Invoke-ObjectMethod -InputObject $View -MethodName 'Fetch'
                 }
                 Write-Output -InputObject ($TableProperties)
-            }
-            Else {
+            } Else {
                 ## Get the SummaryInformation from the windows installer database
                 [__ComObject]$SummaryInformation = Get-ObjectProperty -InputObject $Database -PropertyName 'SummaryInformation'
                 [Hashtable]$SummaryInfoProperty = @{}
@@ -12188,42 +11840,34 @@ https://psappdeploytoolkit.com
                 [PSObject]$SummaryInfoProperties = New-Object -TypeName 'PSObject' -Property $SummaryInfoProperty
                 Write-Output -InputObject ($SummaryInfoProperties)
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to get the MSI table [$Table]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to get the MSI table [$Table]: $($_.Exception.Message)"
             }
-        }
-        Finally {
+        } Finally {
             Try {
                 If ($View) {
                     $null = Invoke-ObjectMethod -InputObject $View -MethodName 'Close' -ArgumentList @()
                     Try {
                         $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($View)
+                    } Catch {
                     }
-                    Catch {
-                    }
-                }
-                ElseIf ($SummaryInformation) {
+                } ElseIf ($SummaryInformation) {
                     Try {
                         $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($SummaryInformation)
-                    }
-                    Catch {
+                    } Catch {
                     }
                 }
-            }
-            Catch {
+            } Catch {
             }
             Try {
                 $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($DataBase)
-            }
-            Catch {
+            } Catch {
             }
             Try {
                 $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($Installer)
-            }
-            Catch {
+            } Catch {
             }
         }
     }
@@ -12327,28 +11971,24 @@ https://psappdeploytoolkit.com
             If ($Record) {
                 #  If the property already exists, then create the view for updating the property
                 [__ComObject]$View = Invoke-ObjectMethod -InputObject $DataBase -MethodName 'OpenView' -ArgumentList @("UPDATE Property SET Value='$PropertyValue' WHERE Property='$PropertyName'")
-            }
-            Else {
+            } Else {
                 #  If property does not exist, then create view for inserting the property
                 [__ComObject]$View = Invoke-ObjectMethod -InputObject $DataBase -MethodName 'OpenView' -ArgumentList @("INSERT INTO Property (Property, Value) VALUES ('$PropertyName','$PropertyValue')")
             }
             #  Execute the view to set the MSI property
             $null = Invoke-ObjectMethod -InputObject $View -MethodName 'Execute'
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to set the MSI Property Name [$PropertyName] with Property Value [$PropertyValue]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to set the MSI Property Name [$PropertyName] with Property Value [$PropertyValue]: $($_.Exception.Message)"
             }
-        }
-        Finally {
+        } Finally {
             Try {
                 If ($View) {
                     $null = Invoke-ObjectMethod -InputObject $View -MethodName 'Close' -ArgumentList @()
                     $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($View)
                 }
-            }
-            Catch {
+            } Catch {
             }
         }
     }
@@ -12493,8 +12133,7 @@ https://psappdeploytoolkit.com
             If (-not $NewTransformPath) {
                 If ($ApplyTransformPath) {
                     [String]$NewTransformFileName = [IO.Path]::GetFileNameWithoutExtension($ApplyTransformPath) + '.new' + [IO.Path]::GetExtension($ApplyTransformPath)
-                }
-                Else {
+                } Else {
                     [String]$NewTransformFileName = [IO.Path]::GetFileNameWithoutExtension($MsiPath) + '.mst'
                 }
                 [String]$NewTransformPath = Join-Path -Path $MsiParentFolder -ChildPath $NewTransformFileName -ErrorAction 'Stop'
@@ -12526,40 +12165,33 @@ https://psappdeploytoolkit.com
 
             If (Test-Path -LiteralPath $NewTransformPath -PathType 'Leaf' -ErrorAction 'Stop') {
                 Write-Log -Message "Successfully created new transform file in path [$NewTransformPath]." -Source ${CmdletName}
-            }
-            Else {
+            } Else {
                 Throw "Failed to generate transform file in path [$NewTransformPath]."
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to create new transform file in path [$NewTransformPath]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to create new transform file in path [$NewTransformPath]: $($_.Exception.Message)"
             }
-        }
-        Finally {
+        } Finally {
             Try {
                 $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($TempMsiPathDatabase)
-            }
-            Catch {
+            } Catch {
             }
             Try {
                 $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($MsiPathDatabase)
-            }
-            Catch {
+            } Catch {
             }
             Try {
                 $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($Installer)
-            }
-            Catch {
+            } Catch {
             }
             Try {
                 ## Delete the temporary copy of the MSI database
                 If (Test-Path -LiteralPath $TempMsiPath -PathType 'Leaf' -ErrorAction 'Stop') {
                     $null = Remove-Item -LiteralPath $TempMsiPath -Force -ErrorAction 'Stop'
                 }
-            }
-            Catch {
+            } Catch {
             }
         }
     }
@@ -12690,8 +12322,7 @@ https://psappdeploytoolkit.com
                     }
                     $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($UpdateSession)
                     $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($UpdateSearcher)
-                }
-                Else {
+                } Else {
                     Write-Log -Message 'Unable to detect Windows update history via COM object.' -Source ${CmdletName}
                 }
             }
@@ -12700,13 +12331,11 @@ https://psappdeploytoolkit.com
             If (-not $kbFound) {
                 Write-Log -Message "Microsoft Update [$kbNumber] is not installed." -Source ${CmdletName}
                 Write-Output -InputObject ($false)
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Microsoft Update [$kbNumber] is installed." -Source ${CmdletName}
                 Write-Output -InputObject ($true)
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed discovering Microsoft Update [$kbNumber]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed discovering Microsoft Update [$kbNumber]: $($_.Exception.Message)"
@@ -12786,12 +12415,10 @@ https://psappdeploytoolkit.com
                 #  Handle older redistributables (ie, VC++ 2005)
                 If ($redistDescription -match 'Win32 Cabinet Self-Extractor') {
                     Execute-Process -Path $file.FullName -Parameters '/q' -WindowStyle 'Hidden' -IgnoreExitCodes '*'
-                }
-                Else {
+                } Else {
                     Execute-Process -Path $file.FullName -Parameters '/quiet /norestart' -WindowStyle 'Hidden' -IgnoreExitCodes '*'
                 }
-            }
-            Else {
+            } Else {
                 #  Get the KB number of the file
                 [String]$kbNumber = [RegEx]::Match($file.Name, $kbPattern).ToString()
                 If (-not $kbNumber) {
@@ -12815,8 +12442,7 @@ https://psappdeploytoolkit.com
                             Execute-MSI -Action 'Patch' -Path $file.FullName -IgnoreExitCodes '*'
                         }
                     }
-                }
-                Else {
+                } Else {
                     Write-Log -Message "KB Number [$kbNumber] is already installed. Continue..." -Source ${CmdletName}
                 }
             }
@@ -12916,8 +12542,7 @@ https://psappdeploytoolkit.com
                 If (-not $DisableFunctionLogging) {
                     Write-Log -Message "Finding open window title(s) [$WindowTitle] using regex matching." -Source ${CmdletName}
                 }
-            }
-            ElseIf ($PSCmdlet.ParameterSetName -eq 'GetAllWinTitles') {
+            } ElseIf ($PSCmdlet.ParameterSetName -eq 'GetAllWinTitles') {
                 If (-not $DisableFunctionLogging) {
                     Write-Log -Message 'Finding all open window title(s).' -Source ${CmdletName}
                 }
@@ -12952,15 +12577,13 @@ https://psappdeploytoolkit.com
                             If ($MatchResult) {
                                 [PSObject[]]$VisibleWindows += $VisibleWindow
                             }
-                        }
-                        ElseIf ($PSCmdlet.ParameterSetName -eq 'GetAllWinTitles') {
+                        } ElseIf ($PSCmdlet.ParameterSetName -eq 'GetAllWinTitles') {
                             [PSObject[]]$VisibleWindows += $VisibleWindow
                         }
                     }
                 }
             }
-        }
-        Catch {
+        } Catch {
             If (-not $DisableFunctionLogging) {
                 Write-Log -Message "Failed to get requested window title(s). `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             }
@@ -13091,8 +12714,7 @@ https://psappdeploytoolkit.com
                 If ($Keys) {
                     [Boolean]$IsWindowModal = If ([PSADT.UiAutomation]::IsWindowEnabled($WindowHandle)) {
                         $false
-                    }
-                    Else {
+                    } Else {
                         $true
                     }
                     If ($IsWindowModal) {
@@ -13105,8 +12727,7 @@ https://psappdeploytoolkit.com
                         Start-Sleep -Seconds $WaitSeconds
                     }
                 }
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to send keys to window title [$($Window.WindowTitle)] with window handle [$WindowHandle]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             }
         }
@@ -13120,13 +12741,11 @@ https://psappdeploytoolkit.com
                     Return
                 }
                 & $SendKeys -WindowHandle $Window.WindowHandle
-            }
-            Else {
+            } Else {
                 [Hashtable]$GetWindowTitleSplat = @{}
                 If ($GetAllWindowTitles) {
                     $GetWindowTitleSplat.Add( 'GetAllWindowTitles', $GetAllWindowTitles)
-                }
-                Else {
+                } Else {
                     $GetWindowTitleSplat.Add( 'WindowTitle', $WindowTitle)
                 }
                 [PSObject[]]$AllWindows = Get-WindowTitle @GetWindowTitleSplat
@@ -13139,8 +12758,7 @@ https://psappdeploytoolkit.com
                     & $SendKeys -WindowHandle $Window.WindowHandle
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to send keys to specified window. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
     }
@@ -13267,8 +12885,7 @@ https://psappdeploytoolkit.com
                 If (($BatteryChargeStatus -eq 'NoSystemBattery') -or ($BatteryChargeStatus -eq 'Unknown')) {
                     Write-Log -Message "System power status is [$PowerLineStatus] and battery charge status is [$BatteryChargeStatus]. This is most likely due to a damaged battery so we will report system is using AC power." -Source ${CmdletName}
                     $OnACPower = $true
-                }
-                Else {
+                } Else {
                     Write-Log -Message "System power status is [$PowerLineStatus] and battery charge status is [$BatteryChargeStatus]. Therefore, we will report system is using battery power." -Source ${CmdletName}
                 }
             }
@@ -13279,8 +12896,7 @@ https://psappdeploytoolkit.com
         [Boolean]$IsLaptop = $false
         If (($BatteryChargeStatus -eq 'NoSystemBattery') -or ($BatteryChargeStatus -eq 'Unknown')) {
             $IsLaptop = $false
-        }
-        Else {
+        } Else {
             $IsLaptop = $true
         }
         #  Chassis Types
@@ -13307,8 +12923,7 @@ https://psappdeploytoolkit.com
 
         If ($PassThru) {
             Write-Output -InputObject ($SystemTypePowerStatus)
-        }
-        Else {
+        } Else {
             Write-Output -InputObject ($OnACPower)
         }
     }
@@ -13369,8 +12984,7 @@ https://psappdeploytoolkit.com
         If ($networkConnected) {
             Write-Log -Message 'Wired network connection found.' -Source ${CmdletName}
             [Boolean]$onNetwork = $true
-        }
-        Else {
+        } Else {
             Write-Log -Message 'Wired network connection not found.' -Source ${CmdletName}
         }
 
@@ -13437,13 +13051,11 @@ https://psappdeploytoolkit.com
                 If ($PowerPointProcess) {
                     [Boolean]$IsPowerPointRunning = $true
                     Write-Log -Message 'PowerPoint application is running.' -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     [Boolean]$IsPowerPointRunning = $false
                     Write-Log -Message 'PowerPoint application is not running.' -Source ${CmdletName}
                 }
-            }
-            Catch {
+            } Catch {
                 Throw
             }
 
@@ -13457,14 +13069,12 @@ https://psappdeploytoolkit.com
                     If ($PowerPointWindow) {
                         [Nullable[Boolean]]$IsPowerPointFullScreen = $true
                         Write-Log -Message 'Detected that PowerPoint process [POWERPNT] has a window with a title that beings with [PowerPoint Slide Show] or [PowerPoint-].' -Source ${CmdletName}
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message 'Detected that PowerPoint process [POWERPNT] does not have a window with a title that beings with [PowerPoint Slide Show] or [PowerPoint-].' -Source ${CmdletName}
                         Try {
                             [Int32[]]$PowerPointProcessIDs = $PowerPointProcess | Select-Object -ExpandProperty 'Id' -ErrorAction 'Stop'
                             Write-Log -Message "PowerPoint process [POWERPNT] has process id(s) [$($PowerPointProcessIDs -join ', ')]." -Source ${CmdletName}
-                        }
-                        Catch {
+                        } Catch {
                             Write-Log -Message "Unable to retrieve process id(s) for [POWERPNT] process. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                         }
                     }
@@ -13487,14 +13097,12 @@ https://psappdeploytoolkit.com
                             }
                         }
                     }
-                }
-                Else {
+                } Else {
                     [Nullable[Boolean]]$IsPowerPointFullScreen = $null
                     Write-Log -Message 'Unable to run check to see if PowerPoint is in fullscreen mode or Presentation Mode because current process is not interactive. Configure script to run in interactive mode in your deployment tool. If using SCCM Application Model, then make sure "Allow users to view and interact with the program installation" is selected. If using SCCM Package Model, then make sure "Allow users to interact with this program" is selected.' -Severity 2 -Source ${CmdletName}
                 }
             }
-        }
-        Catch {
+        } Catch {
             [Nullable[Boolean]]$IsPowerPointFullScreen = $null
             Write-Log -Message "Failed check to see if PowerPoint is running in fullscreen slideshow mode. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
@@ -13583,8 +13191,7 @@ https://psappdeploytoolkit.com
                 If ($(Get-Service -Name 'ccmexec' -ErrorAction 'SilentlyContinue').Status -ne 'Running') {
                     Throw "SCCM Client Service [ccmexec] exists but it is not in a 'Running' state."
                 }
-            }
-            Else {
+            } Else {
                 Throw 'SCCM Client Service [ccmexec] does not exist. The SCCM Client may not be installed.'
             }
 
@@ -13593,13 +13200,11 @@ https://psappdeploytoolkit.com
                 [Version]$SCCMClientVersion = Get-WmiObject -Namespace 'ROOT\CCM' -Class 'CCM_InstalledComponent' -ErrorAction 'Stop' | Where-Object { $_.Name -eq 'SmsClient' } | Select-Object -ExpandProperty 'Version' -ErrorAction 'Stop'
                 If ($SCCMClientVersion) {
                     Write-Log -Message "Installed SCCM Client Version Number [$SCCMClientVersion]." -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Failed to determine the SCCM client version number. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                     Throw 'Failed to determine the SCCM client version number.'
                 }
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to determine the SCCM client version number. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                 Throw 'Failed to determine the SCCM client version number.'
             }
@@ -13650,8 +13255,7 @@ https://psappdeploytoolkit.com
             Write-Log -Message "Triggering SCCM Task ID [$ScheduleId]." -Source ${CmdletName}
             [Management.ManagementClass]$SmsClient = [WMIClass]'ROOT\CCM:SMS_Client'
             $null = $SmsClient.TriggerSchedule($ScheduleIds.$ScheduleID)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to trigger SCCM Schedule Task ID [$($ScheduleIds.$ScheduleId)]. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to trigger SCCM Schedule Task ID [$($ScheduleIds.$ScheduleId)]: $($_.Exception.Message)"
@@ -13740,8 +13344,7 @@ https://psappdeploytoolkit.com
                 If ($(Get-Service -Name 'ccmexec' -ErrorAction 'SilentlyContinue').Status -ne 'Running') {
                     Throw "SCCM Client Service [ccmexec] exists but it is not in a 'Running' state."
                 }
-            }
-            Else {
+            } Else {
                 Throw 'SCCM Client Service [ccmexec] does not exist. The SCCM Client may not be installed.'
             }
 
@@ -13750,13 +13353,11 @@ https://psappdeploytoolkit.com
                 [Version]$SCCMClientVersion = Get-WmiObject -Namespace 'ROOT\CCM' -Class 'CCM_InstalledComponent' -ErrorAction 'Stop' | Where-Object { $_.Name -eq 'SmsClient' } | Select-Object -ExpandProperty 'Version' -ErrorAction 'Stop'
                 If ($SCCMClientVersion) {
                     Write-Log -Message "Installed SCCM Client Version Number [$SCCMClientVersion]." -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     Write-Log -Message "Failed to determine the SCCM client version number. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                     Throw 'Failed to determine the SCCM client version number.'
                 }
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to determine the SCCM client version number. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                 Throw 'Failed to determine the SCCM client version number.'
             }
@@ -13768,7 +13369,7 @@ https://psappdeploytoolkit.com
             $StartTime = Get-Date
             ## Trigger SCCM client scan for Software Updates
             Write-Log -Message 'Triggering SCCM client scan for Software Updates...' -Source ${CmdletName}
-            Invoke-SCCMTask -ScheduleId 'SoftwareUpdatesScan'
+            Invoke-SCCMTask -ScheduleID 'SoftwareUpdatesScan'
 
             Write-Log -Message "The SCCM client scan for Software Updates has been triggered. The script is suspended for [$SoftwareUpdatesScanWaitInSeconds] seconds to let the update scan finish." -Source ${CmdletName}
             Start-Sleep -Seconds $SoftwareUpdatesScanWaitInSeconds
@@ -13777,8 +13378,7 @@ https://psappdeploytoolkit.com
             Try {
                 Write-Log -Message 'Getting the number of missing updates...' -Source ${CmdletName}
                 [Management.ManagementObject[]]$CMMissingUpdates = @(Get-WmiObject -Namespace 'ROOT\CCM\ClientSDK' -Query "SELECT * FROM CCM_SoftwareUpdate WHERE ComplianceState = '0'" -ErrorAction 'Stop')
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "Failed to find the number of missing software updates. `r`n$(Resolve-Error)" -Severity 2 -Source ${CmdletName}
                 Throw 'Failed to find the number of missing software updates.'
             }
@@ -13795,12 +13395,10 @@ https://psappdeploytoolkit.com
                     [Array]$CMInstallPendingUpdates = @(Get-WmiObject -Namespace 'ROOT\CCM\ClientSDK' -Query 'SELECT * FROM CCM_SoftwareUpdate WHERE EvaluationState = 6 or EvaluationState = 7')
                     Write-Log -Message "The number of updates pending installation is [$($CMInstallPendingUpdates.Count)]." -Source ${CmdletName}
                 } While (($CMInstallPendingUpdates.Count -ne 0) -and ((New-TimeSpan -Start $StartTime -End $(Get-Date)) -lt $WaitForPendingUpdatesTimeout))
-            }
-            Else {
+            } Else {
                 Write-Log -Message 'There are no missing updates.' -Source ${CmdletName}
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to trigger installation of missing software updates. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to trigger installation of missing software updates: $($_.Exception.Message)"
@@ -13870,8 +13468,7 @@ https://psappdeploytoolkit.com
             Try {
                 If ($InstallCount -eq 0) {
                     [String]$InstallMsg = 'Updating Group Policies for the Machine'
-                }
-                Else {
+                } Else {
                     [String]$InstallMsg = 'Updating Group Policies for the User'
                 }
                 Write-Log -Message "$($InstallMsg)..." -Source ${CmdletName}
@@ -13880,14 +13477,12 @@ https://psappdeploytoolkit.com
                 If ($ExecuteResult.ExitCode -ne 0) {
                     If ($ExecuteResult.ExitCode -eq 60002) {
                         Throw "Execute-Process function failed with exit code [$($ExecuteResult.ExitCode)]."
-                    }
-                    Else {
+                    } Else {
                         Throw "gpupdate.exe failed with exit code [$($ExecuteResult.ExitCode)]."
                     }
                 }
                 $InstallCount++
-            }
-            Catch {
+            } Catch {
                 Write-Log -Message "$($InstallMsg) failed. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
                 If (-not $ContinueOnError) {
                     Throw "$($InstallMsg) failed: $($_.Exception.Message)"
@@ -13960,8 +13555,7 @@ https://psappdeploytoolkit.com
             If ($global:LastExitCode -ne 1) {
                 Throw $terminalServerResult
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to change terminal server into user install mode. `r`n$(Resolve-Error) " -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to change terminal server into user install mode: $($_.Exception.Message)"
@@ -14032,8 +13626,7 @@ https://psappdeploytoolkit.com
             If ($global:LastExitCode -ne 1) {
                 Throw $terminalServerResult
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to change terminal server into user execute mode. `r`n$(Resolve-Error) " -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to change terminal server into user execute mode: $($_.Exception.Message)"
@@ -14275,8 +13868,7 @@ https://psappdeploytoolkit.com
                 )
                 If ($UserSID) {
                     $HKCUProps = (Get-RegistryKey -Key $HKCUKey -SID $UserSID -ContinueOnError $true)
-                }
-                Else {
+                } Else {
                     $HKCUProps = (Get-RegistryKey -Key $HKCUKey -ContinueOnError $true)
                 }
 
@@ -14348,16 +13940,14 @@ https://psappdeploytoolkit.com
                     
                     If ($VersionHKLMValidVer -gt $VersionHKCUValidVer) {
                         # HKLM is greater, run the StubPath.
-                        Write-Log "HKLM and HKCU active setup entries are present. Both contain Version properties, and the HKLM Version is greater." -Source ${CmdletName}
+                        Write-Log 'HKLM and HKCU active setup entries are present. Both contain Version properties, and the HKLM Version is greater.' -Source ${CmdletName}
                         Return ($true)
-                    }
-                    Else {
+                    } Else {
                         # The HKCU version is equal or higher than HKLM version, Nothing to run
                         Write-Log 'HKLM and HKCU active setup entries are present. Both contain Version properties. However, they are either the same or the HKCU Version property is higher.' -Source ${CmdletName}
                         Return ($false)
                     }
-                }
-                Catch {
+                } Catch {
                     # Failed to convert version property to Version type.
                 }
 
@@ -14369,12 +13959,11 @@ https://psappdeploytoolkit.com
                     # The versions are different length - more commas
                     If ($SplitHKLMValidVer.Count -gt $SplitHKCUValidVer.Count) {
                         # HKLM is longer, Run the StubPath
-                        Write-Log "HKLM and HKCU active setup entries are present. Both contain Version properties. However, the HKLM Version has more version fields." -Source ${CmdletName}
+                        Write-Log 'HKLM and HKCU active setup entries are present. Both contain Version properties. However, the HKLM Version has more version fields.' -Source ${CmdletName}
                         Return ($true)
-                    }
-                    Else {
+                    } Else {
                         # HKCU is longer, Nothing to run
-                        Write-Log "HKLM and HKCU active setup entries are present. Both contain Version properties. However, the HKCU Version has more version fields." -Source ${CmdletName}
+                        Write-Log 'HKLM and HKCU active setup entries are present. Both contain Version properties. However, the HKCU Version has more version fields.' -Source ${CmdletName}
                         Return ($false)
                     }
                 }
@@ -14394,8 +13983,7 @@ https://psappdeploytoolkit.com
                     # The HKCU version is equal or higher than HKLM version, Nothing to run
                     Write-Log 'HKLM and HKCU active setup entries are present. Both Version properties are present and valid. However, they are either the same or HKCU Version property is higher.' -Source ${CmdletName}
                     Return ($false)
-                }
-                Catch {
+                } Catch {
                     # Failed to parse strings as UInt64, Run the StubPath
                     Write-Log 'HKLM and HKCU active setup entries are present. Both Version properties are present and valid. However, parsing string numerics to 64-bit integers failed.' -Severity 2 -Source ${CmdletName}
                     Return ($true)
@@ -14423,13 +14011,11 @@ https://psappdeploytoolkit.com
                     If ($ActiveSetupRegKey.Contains('HKEY_LOCAL_MACHINE')) {
                         If ($DisableActiveSetup) {
                             Set-RegistryKey -Key $ActiveSetupRegKey -Name 'IsInstalled' -Value 0 -Type 'DWord' -SID $SID -ContinueOnError $false
-                        }
-                        Else {
+                        } Else {
                             Set-RegistryKey -Key $ActiveSetupRegKey -Name 'IsInstalled' -Value 1 -Type 'DWord' -SID $SID -ContinueOnError $false
                         }
                     }
-                }
-                Else {
+                } Else {
                     Set-RegistryKey -Key $ActiveSetupRegKey -Name '(Default)' -Value $Description -ContinueOnError $false
                     Set-RegistryKey -Key $ActiveSetupRegKey -Name 'Version' -Value $Version -ContinueOnError $false
                     Set-RegistryKey -Key $ActiveSetupRegKey -Name 'StubPath' -Value $StubPath -Type 'String' -ContinueOnError $false
@@ -14440,8 +14026,7 @@ https://psappdeploytoolkit.com
                     If ($ActiveSetupRegKey.Contains('HKEY_LOCAL_MACHINE')) {
                         If ($DisableActiveSetup) {
                             Set-RegistryKey -Key $ActiveSetupRegKey -Name 'IsInstalled' -Value 0 -Type 'DWord' -ContinueOnError $false
-                        }
-                        Else {
+                        } Else {
                             Set-RegistryKey -Key $ActiveSetupRegKey -Name 'IsInstalled' -Value 1 -Type 'DWord' -ContinueOnError $false
                         }
                     }
@@ -14461,44 +14046,37 @@ https://psappdeploytoolkit.com
                             Write-Log -Message "Session 0 detected: Executing Active Setup StubPath file for currently logged in user [$($RunAsActiveUser.NTAccount)]." -Source ${CmdletName}
                             If ($CUArguments) {
                                 Execute-ProcessAsUser -Path $CUStubExePath -Parameters $CUArguments -Wait -ContinueOnError $true
-                            }
-                            Else {
+                            } Else {
                                 Execute-ProcessAsUser -Path $CUStubExePath -Wait -ContinueOnError $true
                             }
 
                             Write-Log -Message "Adding Active Setup Key for the current user: [$HKCUActiveSetupKey]." -Source ${CmdletName}
                             & $SetActiveSetupRegKeys -ActiveSetupRegKey $HKCUActiveSetupKey -SID $RunAsActiveUser.SID
-                        }
-                        Else {
+                        } Else {
                             Write-Log -Message "Session 0 detected: Skipping executing Active Setup StubPath file for currently logged in user [$($RunAsActiveUser.NTAccount)]." -Source ${CmdletName} -Severity 2
                         }
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message 'Session 0 detected: No logged in users detected. Active Setup StubPath file will execute when users first log into their account.' -Source ${CmdletName}
                     }
-                }
-                Else {
+                } Else {
                     # Skip if Active Setup reg key is present and Version is equal or higher
                     [Boolean]$InstallNeeded = (& $TestActiveSetup -HKLMKey $ActiveSetupKey -HKCUKey $HKCUActiveSetupKey)
                     If ($InstallNeeded) {
                         Write-Log -Message 'Executing Active Setup StubPath file for the current user.' -Source ${CmdletName}
                         If ($CUArguments) {
                             Execute-Process -FilePath $CUStubExePath -Parameters $CUArguments -ExitOnProcessFailure $false
-                        }
-                        Else {
+                        } Else {
                             Execute-Process -FilePath $CUStubExePath -ExitOnProcessFailure $false
                         }
 
                         Write-Log -Message "Adding Active Setup Key for the current user: [$HKCUActiveSetupKey]." -Source ${CmdletName}
                         & $SetActiveSetupRegKeys -ActiveSetupRegKey $HKCUActiveSetupKey
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message 'Skipping executing Active Setup StubPath file for current user.' -Source ${CmdletName} -Severity 2
                     }
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to set Active Setup registry entry. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed to set Active Setup registry entry: $($_.Exception.Message)"
@@ -14600,22 +14178,18 @@ https://psappdeploytoolkit.com
                 Write-Log -Message "Service [$Name] exists." -Source ${CmdletName}
                 If ($PassThru) {
                     Write-Output -InputObject ($ServiceObject)
-                }
-                Else {
+                } Else {
                     Write-Output -InputObject ($true)
                 }
-            }
-            Else {
+            } Else {
                 Write-Log -Message "Service [$Name] does not exist." -Source ${CmdletName}
                 If ($PassThru) {
                     Write-Output -InputObject ($ServiceObject)
-                }
-                Else {
+                } Else {
                     Write-Output -InputObject ($false)
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed check to see if service [$Name] exists." -Severity 3 -Source ${CmdletName}
             If (-not $ContinueOnError) {
                 Throw "Failed check to see if service [$Name] exists: $($_.Exception.Message)"
@@ -14762,14 +14336,12 @@ https://psappdeploytoolkit.com
                             Write-Log -Message "Stopping dependent service [$($DependentService.ServiceName)] with display name [$($DependentService.DisplayName)] and a status of [$($DependentService.Status)]." -Source ${CmdletName}
                             Try {
                                 Stop-Service -InputObject (Get-Service -ComputerName $ComputerName -Name $DependentService.ServiceName -ErrorAction 'Stop') -Force -WarningAction 'SilentlyContinue' -ErrorAction 'Stop'
-                            }
-                            Catch {
+                            } Catch {
                                 Write-Log -Message "Failed to stop dependent service [$($DependentService.ServiceName)] with display name [$($DependentService.DisplayName)] and a status of [$($DependentService.Status)]. Continue..." -Severity 2 -Source ${CmdletName}
                                 Continue
                             }
                         }
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message "Dependent service(s) were not discovered for service [$Name]." -Source ${CmdletName}
                     }
                 }
@@ -14777,14 +14349,12 @@ https://psappdeploytoolkit.com
                 Write-Log -Message "Stopping parent service [$($Service.ServiceName)] with display name [$($Service.DisplayName)]." -Source ${CmdletName}
                 [ServiceProcess.ServiceController]$Service = Stop-Service -InputObject (Get-Service -ComputerName $ComputerName -Name $Service.ServiceName -ErrorAction 'Stop') -Force -PassThru -WarningAction 'SilentlyContinue' -ErrorAction 'Stop'
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to stop the service [$Name]. `r`n$(Resolve-Error)" -Source ${CmdletName} -Severity 3
             If (-not $ContinueOnError) {
                 Throw "Failed to stop the service [$Name]: $($_.Exception.Message)"
             }
-        }
-        Finally {
+        } Finally {
             #  Return the service object if option selected
             If ($PassThru -and $Service) {
                 Write-Output -InputObject ($Service)
@@ -14935,26 +14505,22 @@ https://psappdeploytoolkit.com
                             Write-Log -Message "Starting dependent service [$($DependentService.ServiceName)] with display name [$($DependentService.DisplayName)] and a status of [$($DependentService.Status)]." -Source ${CmdletName}
                             Try {
                                 Start-Service -InputObject (Get-Service -ComputerName $ComputerName -Name $DependentService.ServiceName -ErrorAction 'Stop') -WarningAction 'SilentlyContinue' -ErrorAction 'Stop'
-                            }
-                            Catch {
+                            } Catch {
                                 Write-Log -Message "Failed to start dependent service [$($DependentService.ServiceName)] with display name [$($DependentService.DisplayName)] and a status of [$($DependentService.Status)]. Continue..." -Severity 2 -Source ${CmdletName}
                                 Continue
                             }
                         }
-                    }
-                    Else {
+                    } Else {
                         Write-Log -Message "Dependent service(s) were not discovered for service [$Name]." -Source ${CmdletName}
                     }
                 }
             }
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to start the service [$Name]. `r`n$(Resolve-Error)" -Source ${CmdletName} -Severity 3
             If (-not $ContinueOnError) {
                 Throw "Failed to start the service [$Name]: $($_.Exception.Message)"
             }
-        }
-        Finally {
+        } Finally {
             #  Return the service object if option selected
             If ($PassThru -and $Service) {
                 Write-Output -InputObject ($Service)
@@ -15046,15 +14612,13 @@ https://psappdeploytoolkit.com
                     If ($DelayedAutoStart -eq 1) {
                         $ServiceStartMode = 'Automatic (Delayed Start)'
                     }
-                }
-                Catch {
+                } Catch {
                 }
             }
 
             Write-Log -Message "Service [$Name] startup mode is set to [$ServiceStartMode]." -Source ${CmdletName}
             Write-Output -InputObject ($ServiceStartMode)
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to get the service [$Name] startup mode. `r`n$(Resolve-Error)" -Source ${CmdletName} -Severity 3
             If (-not $ContinueOnError) {
                 Throw "Failed to get the service [$Name] startup mode: $($_.Exception.Message)"
@@ -15167,8 +14731,7 @@ https://psappdeploytoolkit.com
             }
 
             Write-Log -Message "Successfully set service [$Name] startup mode to [$StartMode]." -Source ${CmdletName}
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to set service [$Name] startup mode to [$StartMode]. `r`n$(Resolve-Error)" -Source ${CmdletName} -Severity 3
             If (-not $ContinueOnError) {
                 Throw "Failed to set service [$Name] startup mode to [$StartMode]: $($_.Exception.Message)"
@@ -15256,8 +14819,7 @@ https://psappdeploytoolkit.com
         Try {
             Write-Log -Message 'Getting session information for all logged on users.' -Source ${CmdletName}
             Write-Output -InputObject ([PSADT.QueryUser]::GetUserSessionInfo("$env:ComputerName"))
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to get session information for all logged on users. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
         }
     }
@@ -15353,8 +14915,7 @@ https://psappdeploytoolkit.com
         ## Get the date/time that the system last booted up
         Try {
             [Nullable[DateTime]]$LastBootUpTime = (Get-Date -ErrorAction 'Stop') - ([Timespan]::FromMilliseconds([Math]::Abs([Environment]::TickCount)))
-        }
-        Catch {
+        } Catch {
             [Nullable[DateTime]]$LastBootUpTime = $null
             [String[]]$PendRebootErrorMsg += "Failed to get LastBootUpTime: $($_.Exception.Message)"
             Write-Log -Message "Failed to get LastBootUpTime. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
@@ -15365,13 +14926,11 @@ https://psappdeploytoolkit.com
             If (([Version]$envOSVersion).Major -ge 5) {
                 If (Test-Path -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending' -ErrorAction 'Stop') {
                     [Nullable[Boolean]]$IsCBServicingRebootPending = $true
-                }
-                Else {
+                } Else {
                     [Nullable[Boolean]]$IsCBServicingRebootPending = $false
                 }
             }
-        }
-        Catch {
+        } Catch {
             [Nullable[Boolean]]$IsCBServicingRebootPending = $null
             [String[]]$PendRebootErrorMsg += "Failed to get IsCBServicingRebootPending: $($_.Exception.Message)"
             Write-Log -Message "Failed to get IsCBServicingRebootPending. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
@@ -15381,12 +14940,10 @@ https://psappdeploytoolkit.com
         Try {
             If (Test-Path -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired' -ErrorAction 'Stop') {
                 [Nullable[Boolean]]$IsWindowsUpdateRebootPending = $true
-            }
-            Else {
+            } Else {
                 [Nullable[Boolean]]$IsWindowsUpdateRebootPending = $false
             }
-        }
-        Catch {
+        } Catch {
             [Nullable[Boolean]]$IsWindowsUpdateRebootPending = $null
             [String[]]$PendRebootErrorMsg += "Failed to get IsWindowsUpdateRebootPending: $($_.Exception.Message)"
             Write-Log -Message "Failed to get IsWindowsUpdateRebootPending. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
@@ -15401,8 +14958,7 @@ https://psappdeploytoolkit.com
             #  Get the value of PendingFileRenameOperations
             Try {
                 [String[]]$PendingFileRenameOperations = Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction 'Stop' | Select-Object -ExpandProperty 'PendingFileRenameOperations' -ErrorAction 'Stop'
-            }
-            Catch {
+            } Catch {
                 [String[]]$PendRebootErrorMsg += "Failed to get PendingFileRenameOperations: $($_.Exception.Message)"
                 Write-Log -Message "Failed to get PendingFileRenameOperations. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
             }
@@ -15415,25 +14971,21 @@ https://psappdeploytoolkit.com
             [Boolean]$IsSccmClientNamespaceExists = $true
             If ($SCCMClientRebootStatus.ReturnValue -ne 0) {
                 Throw "'DetermineIfRebootPending' method of 'ROOT\CCM\ClientSDK\CCM_ClientUtilities' class returned error code [$($SCCMClientRebootStatus.ReturnValue)]"
-            }
-            Else {
+            } Else {
                 Write-Log -Message 'Successfully queried SCCM client for reboot status.' -Source ${CmdletName}
                 [Nullable[Boolean]]$IsSCCMClientRebootPending = $false
                 If ($SCCMClientRebootStatus.IsHardRebootPending -or $SCCMClientRebootStatus.RebootPending) {
                     [Nullable[Boolean]]$IsSCCMClientRebootPending = $true
                     Write-Log -Message 'Pending SCCM reboot detected.' -Source ${CmdletName}
-                }
-                Else {
+                } Else {
                     Write-Log -Message 'Pending SCCM reboot not detected.' -Source ${CmdletName}
                 }
             }
-        }
-        Catch [System.Management.ManagementException] {
+        } Catch [System.Management.ManagementException] {
             [Nullable[Boolean]]$IsSCCMClientRebootPending = $null
             [Boolean]$IsSccmClientNamespaceExists = $false
             Write-Log -Message 'Failed to get IsSCCMClientRebootPending. Failed to detect the SCCM client WMI class.' -Severity 3 -Source ${CmdletName}
-        }
-        Catch {
+        } Catch {
             [Nullable[Boolean]]$IsSCCMClientRebootPending = $null
             [String[]]$PendRebootErrorMsg += "Failed to get IsSCCMClientRebootPending: $($_.Exception.Message)"
             Write-Log -Message "Failed to get IsSCCMClientRebootPending. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
@@ -15443,12 +14995,10 @@ https://psappdeploytoolkit.com
         Try {
             If (Test-Path -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Software\Microsoft\AppV\Client\PendingTasks' -ErrorAction 'Stop') {
                 [Nullable[Boolean]]$IsAppVRebootPending = $true
-            }
-            Else {
+            } Else {
                 [Nullable[Boolean]]$IsAppVRebootPending = $false
             }
-        }
-        Catch {
+        } Catch {
             [Nullable[Boolean]]$IsAppVRebootPending = $null
             [String[]]$PendRebootErrorMsg += "Failed to get IsAppVRebootPending: $($_.Exception.Message)"
             Write-Log -Message "Failed to get IsAppVRebootPending. `r`n$(Resolve-Error)" -Severity 3 -Source ${CmdletName}
@@ -15689,15 +15239,13 @@ This function does not return any objects.
                 Try {
                     # Translate the SID
                     $UsersAccountName = ConvertTo-NTAccountOrSID -SID $U
-                }
-                Catch {
+                } Catch {
                     Write-Log "Failed to translate SID [$U]. Skipping..." -Source ${CmdletName} -Severity 2
                     Continue
                 }
 
                 $Username = New-Object -TypeName 'System.Security.Principal.NTAccount' -ArgumentList ($UsersAccountName)
-            }
-            Else {
+            } Else {
                 $Username = New-Object -TypeName 'System.Security.Principal.NTAccount' -ArgumentList ($U)
             }
 
@@ -15794,7 +15342,7 @@ If (-not ([Management.Automation.PSTypeName]'PSADT.UiAutomation').Type) {
 
 [ScriptBlock]$GetLoggedOnUserTempPath = {
     # When running in system context we can derive the native "C:\Users" base path from the Public environment variable
-    [String]$dirUserProfile = Split-path $envPublic -ErrorAction 'SilentlyContinue'
+    [String]$dirUserProfile = Split-Path $envPublic -ErrorAction 'SilentlyContinue'
     If ($null -ne $RunAsActiveUser.NTAccount) {
         [String]$userProfileName = $RunAsActiveUser.UserName
         If (Test-Path (Join-Path -Path $dirUserProfile -ChildPath $userProfileName -ErrorAction 'SilentlyContinue')) {
@@ -15804,8 +15352,7 @@ If (-not ([Management.Automation.PSTypeName]'PSADT.UiAutomation').Type) {
                 $null = New-Item -Path $loggedOnUserTempPath -ItemType 'Directory' -Force -ErrorAction 'SilentlyContinue'
             }
         }
-    }
-    Else {
+    } Else {
         [String]$loggedOnUserTempPath = Join-Path -Path $dirAppDeployTemp -ChildPath 'ExecuteAsUser'
     }
 }
@@ -15827,8 +15374,7 @@ If ((-not $appName) -and (-not $ReferredInstallName)) {
     #  Find the first MSI file in the Files folder and use that as our install
     If ([String]$defaultMsiFile = (Get-ChildItem -LiteralPath $dirFiles -ErrorAction 'SilentlyContinue' | Where-Object { (-not $_.PsIsContainer) -and ([IO.Path]::GetExtension($_.Name) -eq '.msi') -and ($_.Name.EndsWith(".$formattedOSArch.msi")) } | Select-Object -ExpandProperty 'FullName' -First 1)) {
         Write-Log -Message "Discovered $formattedOSArch Zerotouch MSI under $defaultMSIFile" -Source $appDeployToolkitName
-    }
-    ElseIf ([String]$defaultMsiFile = (Get-ChildItem -LiteralPath $dirFiles -ErrorAction 'SilentlyContinue' | Where-Object { (-not $_.PsIsContainer) -and ([IO.Path]::GetExtension($_.Name) -eq '.msi') } | Select-Object -ExpandProperty 'FullName' -First 1)) {
+    } ElseIf ([String]$defaultMsiFile = (Get-ChildItem -LiteralPath $dirFiles -ErrorAction 'SilentlyContinue' | Where-Object { (-not $_.PsIsContainer) -and ([IO.Path]::GetExtension($_.Name) -eq '.msi') } | Select-Object -ExpandProperty 'FullName' -First 1)) {
         Write-Log -Message "Discovered Arch-Independent Zerotouch MSI under $defaultMSIFile" -Source $appDeployToolkitName
     }
     If ($defaultMsiFile) {
@@ -15839,8 +15385,7 @@ If ((-not $appName) -and (-not $ReferredInstallName)) {
             [String]$defaultMstFile = [IO.Path]::ChangeExtension($defaultMsiFile, 'mst')
             If (Test-Path -LiteralPath $defaultMstFile -PathType 'Leaf') {
                 Write-Log -Message "Discovered Zero-Config MST installation file [$defaultMstFile]." -Source $appDeployToolkitName
-            }
-            Else {
+            } Else {
                 [String]$defaultMstFile = ''
             }
             #  Discover if there are zero-config MSP files. Name multiple MSP files in alphabetical order to control order in which they are installed.
@@ -15866,8 +15411,7 @@ If ((-not $appName) -and (-not $ReferredInstallName)) {
             Write-Log -Message "App Name [$appName]." -Source $appDeployToolkitName
             Write-Log -Message "App Version [$appVersion]." -Source $appDeployToolkitName
             Write-Log -Message "MSI Executable List [$defaultMsiExecutablesList]." -Source $appDeployToolkitName
-        }
-        Catch {
+        } Catch {
             Write-Log -Message "Failed to process Zero-Config MSI Deployment. `r`n$(Resolve-Error)" -Source $appDeployToolkitName
             $useDefaultMsi = $false ; $appVendor = '' ; $appName = '' ; $appVersion = ''
         }
@@ -15892,8 +15436,7 @@ If (-not $appName) {
     If (-not $appArch) {
         [String]$appArch = ''
     }
-}
-Else {
+} Else {
     If (-not $appVendor) {
         [String]$appVendor = ''
     }
@@ -15938,8 +15481,7 @@ If ($ReferredInstallName) {
 If (-not $installName) {
     If ($appArch) {
         [String]$installName = $appVendor + '_' + $appName + '_' + $appVersion + '_' + $appArch + '_' + $appLang + '_' + $appRevision
-    }
-    Else {
+    } Else {
         [String]$installName = $appVendor + '_' + $appName + '_' + $appVersion + '_' + $appLang + '_' + $appRevision
     }
 }
@@ -15976,13 +15518,11 @@ Write-Log -Message "[$installName] setup started." -Source $appDeployToolkitName
 ## Assemblies: Load
 Try {
     Add-Type -AssemblyName ('System.Drawing', 'System.Windows.Forms', 'PresentationFramework', 'Microsoft.VisualBasic', 'PresentationCore', 'WindowsBase') -ErrorAction 'Stop'
-}
-Catch {
+} Catch {
     Write-Log -Message "Failed to load assembly. `r`n$(Resolve-Error)" -Severity 3 -Source $appDeployToolkitName
     If ($deployModeNonInteractive) {
         Write-Log -Message "Continue despite assembly load error since deployment mode is [$deployMode]." -Source $appDeployToolkitName
-    }
-    Else {
+    } Else {
         Exit-Script -ExitCode 60004
     }
 }
@@ -15996,8 +15536,7 @@ Try {
         $appDeployLogoBannerHeight = $appDeployLogoBannerMaxHeight
     }
     $appDeployLogoBannerObject.Dispose($true) # Must dispose() when installing from local cache or else AppDeployToolkitBanner.png is locked and cannot be removed
-}
-Catch {
+} Catch {
 }
 
 ## Get the default font to use in the user interface
@@ -16006,8 +15545,7 @@ Catch {
 ## Check how the script was invoked
 If ($invokingScript) {
     Write-Log -Message "Script [$scriptPath] dot-source invoked by [$invokingScript]" -Source $appDeployToolkitName
-}
-Else {
+} Else {
     Write-Log -Message "Script [$scriptPath] invoked directly" -Source $appDeployToolkitName
 }
 
@@ -16068,8 +15606,7 @@ Write-Log -Message "Computer Name is [$envComputerNameFQDN]" -Source $appDeployT
 Write-Log -Message "Current User is [$ProcessNTAccount]" -Source $appDeployToolkitName
 If ($envOSServicePack) {
     Write-Log -Message "OS Version is [$envOSName $envOSServicePack $envOSArchitecture $envOSVersion]" -Source $appDeployToolkitName
-}
-Else {
+} Else {
     Write-Log -Message "OS Version is [$envOSName $envOSArchitecture $envOSVersion]" -Source $appDeployToolkitName
 }
 Write-Log -Message "OS Type is [$envOSProductTypeName]" -Source $appDeployToolkitName
@@ -16149,18 +15686,15 @@ If ($showBlockedAppDialog) {
             [Boolean]$showBlockedAppDialogMutexLocked = $true
             Show-InstallationPrompt -Title $installTitle -Message $configBlockExecutionMessage -Icon 'Warning' -ButtonRightText 'OK'
             Exit 0
-        }
-        Else {
+        } Else {
             #  If attempt to acquire an exclusive lock on the mutex failed, then exit script as another blocked app dialog window is already open
             Write-Log -Message "Unable to acquire an exclusive lock on mutex [$showBlockedAppDialogMutexName] because another blocked application dialog window is already open. Exiting script..." -Severity 2 -Source $appDeployToolkitName
             Exit 0
         }
-    }
-    Catch {
+    } Catch {
         Write-Log -Message "There was an error in displaying the Installation Prompt. `r`n$(Resolve-Error)" -Severity 3 -Source $appDeployToolkitName
         Exit 60005
-    }
-    Finally {
+    } Finally {
         If ($showBlockedAppDialogMutexLocked) {
             $null = $showBlockedAppDialogMutex.ReleaseMutex()
         }
@@ -16178,13 +15712,12 @@ If ($usersLoggedOn) {
     #  Check if the current process is running in the context of one of the logged in users
     If ($CurrentLoggedOnUserSession) {
         Write-Log -Message "Current process is running with user account [$ProcessNTAccount] under logged in user session for [$($CurrentLoggedOnUserSession.NTAccount)]." -Source $appDeployToolkitName
-    }
-    Else {
+    } Else {
         Write-Log -Message "Current process is running under a system account [$ProcessNTAccount]." -Source $appDeployToolkitName
     }
 
     # Check if OOBE / ESP is running [credit Michael Niehaus]
-    $TypeDef = @"
+    $TypeDef = @'
  
 using System;
 using System.Text;
@@ -16199,28 +15732,27 @@ namespace Api
    public static extern int OOBEComplete(ref int bIsOOBEComplete);
  }
 }
-"@
+'@
  
-Add-Type -TypeDefinition $TypeDef -Language CSharp
+    Add-Type -TypeDefinition $TypeDef -Language CSharp
  
-$IsOOBEComplete = $false
-$hr = [Api.Kernel32]::OOBEComplete([ref] $IsOOBEComplete)
+    $IsOOBEComplete = $false
+    $hr = [Api.Kernel32]::OOBEComplete([ref] $IsOOBEComplete)
  
     If (!($IsOOBEComplete)) {
-        Write-Log -Message "Detected OOBE in progress, changing deployment mode to silent." -Source $appDeployToolkitExtName
+        Write-Log -Message 'Detected OOBE in progress, changing deployment mode to silent.' -Source $appDeployToolkitExtName
         $deployMode = 'Silent'
     }
 
     [Int]$defenderHideSysTray = Get-RegistryKey -Key 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Systray' -Value 'HideSystray'
-    If ($defenderHideSysTray -ne "1" -and ($null -eq (Get-Process -Name SecurityHealthSystray -ErrorAction SilentlyContinue))) {
+    If ($defenderHideSysTray -ne '1' -and ($null -eq (Get-Process -Name SecurityHealthSystray -ErrorAction SilentlyContinue))) {
         $deployMode = 'Silent'
     }
 
     #  Display account and session details for the account running as the console user (user with control of the physical monitor, keyboard, and mouse)
     If ($CurrentConsoleUserSession) {
         Write-Log -Message "The following user is the console user [$($CurrentConsoleUserSession.NTAccount)] (user with control of physical monitor, keyboard, and mouse)." -Source $appDeployToolkitName
-    }
-    Else {
+    } Else {
         Write-Log -Message 'There is no console user logged in (user with control of physical monitor, keyboard, and mouse).' -Source $appDeployToolkitName
     }
 
@@ -16228,16 +15760,14 @@ $hr = [Api.Kernel32]::OOBEComplete([ref] $IsOOBEComplete)
     If ($RunAsActiveUser) {
         Write-Log -Message "The active logged on user is [$($RunAsActiveUser.NTAccount)]." -Source $appDeployToolkitName
     }
-}
-Else {
+} Else {
     Write-Log -Message 'No users are logged on to the system.' -Source $appDeployToolkitName
 }
 
 ## Log which language's UI messages are loaded from the config XML file
 If ($HKUPrimaryLanguageShort) {
     Write-Log -Message "The active logged on user [$($RunAsActiveUser.NTAccount)] has a primary UI language of [$HKUPrimaryLanguageShort]." -Source $appDeployToolkitName
-}
-Else {
+} Else {
     Write-Log -Message "The current system account [$ProcessNTAccount] has a primary UI language of [$currentLanguage]." -Source $appDeployToolkitName
 }
 If ($configInstallationUILanguageOverride) {
@@ -16248,8 +15778,7 @@ Write-Log -Message "The following UI messages were imported from the config XML 
 ## Log system DPI scale factor of active logged on user
 If ($UserDisplayScaleFactor) {
     Write-Log -Message "The active logged on user [$($RunAsActiveUser.NTAccount)] has a DPI scale factor of [$dpiScale] with DPI pixels [$dpiPixels]." -Source $appDeployToolkitName
-}
-Else {
+} Else {
     Write-Log -Message "The system has a DPI scale factor of [$dpiScale] with DPI pixels [$dpiPixels]." -Source $appDeployToolkitName
 }
 
@@ -16259,8 +15788,7 @@ Try {
     Write-Log -Message 'Successfully loaded COM Object [Microsoft.SMS.TSEnvironment]. Therefore, script is currently running from a SCCM Task Sequence.' -Source $appDeployToolkitName
     $null = [Runtime.Interopservices.Marshal]::ReleaseComObject($SMSTSEnvironment)
     $runningTaskSequence = $true
-}
-Catch {
+} Catch {
     Write-Log -Message 'Unable to load COM Object [Microsoft.SMS.TSEnvironment]. Therefore, script is not currently running from a SCCM Task Sequence.' -Source $appDeployToolkitName
     $runningTaskSequence = $false
 }
@@ -16276,18 +15804,15 @@ If ($IsLocalSystemAccount) {
                 Set-ServiceStartMode -Name 'Schedule' -StartMode 'Automatic' -ContinueOnError $false
             }
             Start-ServiceAndDependencies -Name 'Schedule' -SkipServiceExistsTest -ContinueOnError $false
-        }
-        Else {
+        } Else {
             [Boolean]$IsTaskSchedulerHealthy = $false
         }
-    }
-    Catch {
+    } Catch {
         [Boolean]$IsTaskSchedulerHealthy = $false
     }
     #  Log the health of the 'Task Scheduler' service
     Write-Log -Message "The task scheduler service is in a healthy state: $IsTaskSchedulerHealthy." -Source $appDeployToolkitName
-}
-Else {
+} Else {
     Write-Log -Message "Skipping attempt to check for and make the task scheduler services healthy, because the App Deployment Toolkit is not running under the [$LocalSystemNTAccount] account." -Source $appDeployToolkitName
 }
 
@@ -16296,25 +15821,21 @@ If ($SessionZero) {
     ##  If the script was launched with deployment mode set to NonInteractive, then continue
     If ($deployMode -eq 'NonInteractive') {
         Write-Log -Message "Session 0 detected but deployment mode was manually set to [$deployMode]." -Source $appDeployToolkitName
-    }
-    Else {
+    } Else {
         ##  If the process is not able to display a UI, enable NonInteractive mode
         If (-not $IsProcessUserInteractive) {
             $deployMode = 'NonInteractive'
             Write-Log -Message "Session 0 detected, process not running in user interactive mode; deployment mode set to [$deployMode]." -Source $appDeployToolkitName
-        }
-        Else {
+        } Else {
             If (-not $usersLoggedOn) {
                 $deployMode = 'NonInteractive'
                 Write-Log -Message "Session 0 detected, process running in user interactive mode, no users logged in; deployment mode set to [$deployMode]." -Source $appDeployToolkitName
-            }
-            Else {
+            } Else {
                 Write-Log -Message 'Session 0 detected, process running in user interactive mode, user(s) logged in.' -Source $appDeployToolkitName
             }
         }
     }
-}
-Else {
+} Else {
     Write-Log -Message 'Session 0 not detected.' -Source $appDeployToolkitName
 }
 
